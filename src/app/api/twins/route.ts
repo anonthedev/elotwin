@@ -1,4 +1,3 @@
-import { gzipSync } from "node:zlib";
 import { after, NextResponse } from "next/server";
 import { runTwinDeltaSync } from "@/lib/cache/delta-sync";
 import { isStaleForDeltaSync, isSyncLocked } from "@/lib/cache/keys";
@@ -72,25 +71,29 @@ export async function GET(request: Request) {
     const twinKey = cached.row.twin_key;
     const playCount = cached.row.play_count;
 
-    after(async () => {
-      try {
-        const play = await consumeRateLimit(
-          `play-count:${ip}:${twinKey}`,
-          RATE_LIMITS.playCount.limit,
-          RATE_LIMITS.playCount.windowMs,
-        );
-        await touchTwinAccess(twinKey, playCount, Date.now(), play.allowed);
-        if (shouldDeltaSync) {
-          await runTwinDeltaSync(
-            cached.row,
-            cached.profile.openingTree,
-            Date.now(),
+    try {
+      after(async () => {
+        try {
+          const play = await consumeRateLimit(
+            `play-count:${ip}:${twinKey}`,
+            RATE_LIMITS.playCount.limit,
+            RATE_LIMITS.playCount.windowMs,
           );
+          await touchTwinAccess(twinKey, playCount, Date.now(), play.allowed);
+          if (shouldDeltaSync) {
+            await runTwinDeltaSync(
+              cached.row,
+              cached.profile.openingTree,
+              Date.now(),
+            );
+          }
+        } catch (err) {
+          console.warn("[EloTwin] Background twin SWR task failed:", err);
         }
-      } catch (err) {
-        console.warn("[EloTwin] Background twin SWR task failed:", err);
-      }
-    });
+      });
+    } catch (err) {
+      console.warn("[EloTwin] Could not schedule twin SWR task:", err);
+    }
 
     const payload = {
       hit: true,
@@ -109,24 +112,9 @@ export async function GET(request: Request) {
       },
     };
 
-    const acceptsGzip = (request.headers.get("accept-encoding") ?? "")
-      .toLowerCase()
-      .includes("gzip");
-    if (acceptsGzip) {
-      const compressed = gzipSync(Buffer.from(JSON.stringify(payload), "utf8"), {
-        level: 6,
-      });
-      return new Response(new Uint8Array(compressed), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Content-Encoding": "gzip",
-          Vary: "Accept-Encoding",
-          "Cache-Control": "no-store",
-        },
-      });
-    }
-
+    // Return plain JSON and let the host compress the response. Setting
+    // Content-Encoding here makes Vercel compress the already-gzipped body
+    // again, so the browser unwraps one layer and fetch().json() fails.
     return NextResponse.json(payload, { headers: NO_STORE });
   } catch (err) {
     console.warn("[EloTwin] Twin cache lookup failed, falling back to live:", err);
