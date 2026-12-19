@@ -35,7 +35,8 @@ The training loss on a position $s$ with played move $a$ is
 with $\beta = 0.2$.
 The KL term keeps the adapter close to the stock distribution on moves the player did not play.
 We compute $p_0$ once per player before training and cache it.
-Section~\ref{sec:ablations} shows that $\beta$ matters little at the budgets we test: on an 11-player subset, top-1 accuracy with $\beta = 0$ and $\beta = 0.2$ differs by at most $0.14$ points at every $M$.
+On an 11-player subset of the Maia4All cohort, top-1 accuracy with $\beta = 0$ and $\beta = 0.2$ differs by at most $0.14$ points at the budgets we tested.
+Section~\ref{sec:ablations} reports the full sweep.
 
 \subsection{Training and checkpoint selection}
 
@@ -49,7 +50,7 @@ Because the training positions are in chronological order, the validation positi
 We evaluate validation loss at the end of selected epochs (Table~\ref{tab:schedule}), and also at the middle of each epoch for $M = 100{,}000$.
 The stock model is included as a candidate with epoch $0$.
 The checkpoint with the lowest validation loss is kept, so a player whose adapter never beats the stock model on validation is served by the stock model.
-On the full-game cohort, the validation set is the latest $10\%$ of training games, the schedule is five epochs with validation after each, and validation loss is measured on positions at ply $21$ and later.
+On the full-game cohort, the validation set is the latest $10\%$ of training games, with at least $12$ games, the schedule is five epochs with validation after each, and validation loss is measured on positions at ply $21$ and later.
 
 \begin{table}[t]
   \centering
@@ -93,7 +94,7 @@ Otherwise the model distribution is used unchanged.
 
 On the Maia4All cohort every training position has weight $1$.
 On the full-game cohort, a game played $t$ days before the last training game has weight $0.25 + 0.75 \cdot 2^{-t/180}$, and weights are rescaled to mean $1$ over the player's training games.
-The book is built from training games only and is combined with each model: stock, embedding, and LoRA.
+The book is built from training games only and is combined with each model, stock, embedding, and LoRA.
 
 \subsection{Maia-2 control}
 \label{sec:method-maia2}
@@ -103,4 +104,5 @@ The Maia-2 adapter has rank $8$, scale $16$, and dropout $0.1$, and it is attach
 The convolutional trunk is frozen.
 Both rating inputs are set to the player's Maia-2 rating category, which is the call Maia4All's evaluator makes.
 The history budgets, schedules, validation split, and fallback match the Maia-3 runs.
-We trained with $\beta = 0$ and $\beta = 0.2$; the two differ by at most $0.06$ top-1 points at every $M$, and we report $\beta = 0$.
+We trained with $\beta = 0$ and $\beta = 0.2$.
+The two differ by at most $0.07$ top-1 points at every $M$, and we report $\beta = 0$.

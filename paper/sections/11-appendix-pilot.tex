@@ -2,32 +2,83 @@
 \section{Five-player full-game pilot}
 \label{app:pilot}
 
-Before collecting the stratified $55$-player full-game cohort in Section~\ref{sec:fullgame}, we ran a five-player full-game pilot on five named accounts spanning $903$ to $2600$ on the Maia-3 Lichess scale (\texttt{anonthedev}, \texttt{thibault}, \texttt{EricRosen}, \texttt{GothamChess}, and \texttt{Hikaru}; $3{,}441$ training games, $861$ test games, $32{,}876$ held-out test moves under the same chronological $80/20$ split).
-Because three of the five accounts are near $2600$ and one is the author's own account, these numbers serve only as a pilot and are excluded from the main $55$-player cohort.
-Table~\ref{tab:pilot-5p} summarizes the macro-averaged results.
+Before the $55$-player cohort in Section~\ref{sec:fullgame}, we ran a pilot on five accounts.
+The accounts are \texttt{anonthedev}, \texttt{thibault}, \texttt{EricRosen}, \texttt{GothamChess}, and \texttt{Hikaru}.
+Their Maia-3 Lichess ratings are $903$, $1731$, $2571$, $2600$, and $2600$.
+The split is chronological $80/20$, with at most $1{,}000$ games per player.
+The pilot has $3{,}441$ training games, $861$ test games, and $32{,}876$ test positions.
+Three of the five accounts are at or near $2600$, and one is the author's account.
+The five accounts are excluded from the $55$-player cohort.
 
-\begin{table}[h]
+Table~\ref{tab:pilot-5m} reports the browser baseline on Maia-3 \texttt{5m}.
+Stock \texttt{5m} scores $56.5\%$ top-1 overall.
+The opening book and style adjustment raise that to $58.7\%$.
+The Stockfish filter leaves the overall score at $58.7\%$.
+On ply $21$ and later, stock \texttt{5m} scores $57.0\%$, and both browser systems score $57.1\%$.
+
+\begin{table}[t]
   \centering
-  \caption{Five-player full-game pilot ($32{,}876$ test moves, plies $1$--$10$ intact). Cells show macro-averaged top-1 accuracy / perplexity.}
-  \label{tab:pilot-5p}
-  \small
+  \caption{Five-player pilot on Maia-3 \texttt{5m}. Cells show macro-averaged top-1 accuracy.}
+  \label{tab:pilot-5m}
   \begin{tabular}{lccc}
     \toprule
-    Model and method & Opening (plies $1$--$20$) & Middlegame (ply $\ge 21$) & Overall \\
+    Method & Opening ($1$ to $20$) & Ply $\ge 21$ & Overall \\
     \midrule
-    Stock Maia-3 \texttt{23m}      & $0.5634 / 3.83$ & $0.5884 / 3.47$ & $0.5821 / 3.56$ \\
-    \texttt{23m} + Book            & $0.6400 / 3.11$ & $0.5890 / 3.46$ & $0.6025 / 3.37$ \\
-    \texttt{23m} PersonalEmb       & $0.5642 / 3.77$ & $0.5913 / 3.44$ & $0.5843 / 3.52$ \\
-    \texttt{23m} PersonalEmb + Book& $0.6430 / 3.10$ & $0.5920 / 3.44$ & $0.6056 / 3.35$ \\
-    \texttt{23m} LoRA $r=8$        & $0.5963 / 3.39$ & $0.5935 / 3.38$ & $0.5946 / 3.38$ \\
-    \texttt{23m} LoRA $r=8$ + Book & $0.6467 / 3.01$ & $0.5944 / 3.38$ & $0.6082 / 3.27$ \\
+    Stock Maia-3 \texttt{5m} & $0.551$ & $0.570$ & $0.565$ \\
+    Opening book and style   & $0.632$ & $0.571$ & $0.587$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tables~\ref{tab:pilot-top1} and~\ref{tab:pilot-ppl} report the same split with LoRA on \texttt{23m} and \texttt{79m}.
+On \texttt{79m}, LoRA scores $59.56\%$ on plies $1$ to $20$, and LoRA plus the book scores $65.45\%$.
+
+\begin{table}[t]
+  \centering
+  \caption{Five-player pilot top-1 accuracy on Maia-3 \texttt{23m} and \texttt{79m}.}
+  \label{tab:pilot-top1}
+  \begin{tabular}{lccc}
+    \toprule
+    Method & Opening ($1$ to $20$) & Ply $\ge 21$ & Overall \\
     \midrule
-    Stock Maia-3 \texttt{79m}      & $0.5643 / 3.77$ & $0.5951 / 3.36$ & $0.5870 / 3.47$ \\
-    \texttt{79m} + Book            & $0.6416 / 3.07$ & $0.5968 / 3.36$ & $0.6084 / 3.29$ \\
-    \texttt{79m} PersonalEmb       & $0.5683 / 3.74$ & $0.5971 / 3.34$ & $0.5895 / 3.44$ \\
-    \texttt{79m} PersonalEmb + Book& $0.6455 / 3.06$ & $0.5980 / 3.34$ & $0.6105 / 3.26$ \\
-    \texttt{79m} LoRA $r=8$        & $0.5956 / 3.33$ & $0.6030 / 3.26$ & $0.6016 / 3.27$ \\
-    \texttt{79m} LoRA $r=8$ + Book & $\mathbf{0.6545 / 2.97}$ & $\mathbf{0.6040 / 3.26}$ & $\mathbf{0.6173 / 3.18}$ \\
+    Stock Maia-3 \texttt{23m}     & $0.5634$ & $0.5884$ & $0.5821$ \\
+    \texttt{23m} + book           & $0.6400$ & $0.5890$ & $0.6025$ \\
+    \texttt{23m} embedding        & $0.5642$ & $0.5913$ & $0.5843$ \\
+    \texttt{23m} embedding + book & $0.6430$ & $0.5920$ & $0.6056$ \\
+    \texttt{23m} LoRA             & $0.5963$ & $0.5935$ & $0.5946$ \\
+    \texttt{23m} LoRA + book      & $0.6467$ & $0.5944$ & $0.6082$ \\
+    \midrule
+    Stock Maia-3 \texttt{79m}     & $0.5643$ & $0.5951$ & $0.5870$ \\
+    \texttt{79m} + book           & $0.6416$ & $0.5968$ & $0.6084$ \\
+    \texttt{79m} embedding        & $0.5683$ & $0.5971$ & $0.5895$ \\
+    \texttt{79m} embedding + book & $0.6455$ & $0.5980$ & $0.6105$ \\
+    \texttt{79m} LoRA             & $0.5956$ & $0.6030$ & $0.6016$ \\
+    \texttt{79m} LoRA + book      & $\mathbf{0.6545}$ & $\mathbf{0.6040}$ & $\mathbf{0.6173}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Five-player pilot perplexity on Maia-3 \texttt{23m} and \texttt{79m}.}
+  \label{tab:pilot-ppl}
+  \begin{tabular}{lccc}
+    \toprule
+    Method & Opening ($1$ to $20$) & Ply $\ge 21$ & Overall \\
+    \midrule
+    Stock Maia-3 \texttt{23m}     & $3.826$ & $3.466$ & $3.556$ \\
+    \texttt{23m} + book           & $3.112$ & $3.465$ & $3.369$ \\
+    \texttt{23m} embedding        & $3.772$ & $3.438$ & $3.522$ \\
+    \texttt{23m} embedding + book & $3.099$ & $3.437$ & $3.345$ \\
+    \texttt{23m} LoRA             & $3.392$ & $3.376$ & $3.380$ \\
+    \texttt{23m} LoRA + book      & $3.010$ & $3.375$ & $3.275$ \\
+    \midrule
+    Stock Maia-3 \texttt{79m}     & $3.772$ & $3.363$ & $3.466$ \\
+    \texttt{79m} + book           & $3.074$ & $3.363$ & $3.285$ \\
+    \texttt{79m} embedding        & $3.744$ & $3.336$ & $3.438$ \\
+    \texttt{79m} embedding + book & $3.058$ & $3.336$ & $3.261$ \\
+    \texttt{79m} LoRA             & $3.328$ & $3.258$ & $3.275$ \\
+    \texttt{79m} LoRA + book      & $\mathbf{2.972}$ & $\mathbf{3.258}$ & $\mathbf{3.182}$ \\
     \bottomrule
   \end{tabular}
 \end{table}

@@ -1,6 +1,7 @@
+import { after } from "next/server";
 import { persistIngestedTwin } from "@/lib/cache/persist-ingested-twin";
 import { isSupabaseConfigured } from "@/lib/cache/supabase";
-import { getCachedTwin } from "@/lib/cache/twin-repository";
+import { hasCachedTwin } from "@/lib/cache/twin-repository";
 import { MIN_REQUIRED_GAMES } from "@/lib/ingestion/filter";
 import {
   ALREADY_CACHED_ERROR,
@@ -15,7 +16,17 @@ import { handlePairKey, parsePlatformHandle } from "@/lib/security/handles";
 import { clientIp, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { readJsonObject } from "@/lib/security/read-json";
 
+export const maxDuration = 60;
+
 const MAX_BODY_BYTES = 2_048;
+
+function scheduleAfter(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
 
 function jsonError(errors: string[], status: number): Response {
   return Response.json(
@@ -66,14 +77,33 @@ export async function POST(request: Request): Promise<Response> {
 
   if (isSupabaseConfigured()) {
     try {
-      const cached = await getCachedTwin(chesscomUsername, lichessUsername);
-      if (cached) {
+      const exists = await hasCachedTwin(chesscomUsername, lichessUsername);
+      if (exists) {
         return jsonError([ALREADY_CACHED_ERROR], 409);
       }
     } catch (err) {
       console.warn("[EloTwin] Cache check before ingestion failed:", err);
     }
   }
+
+  let resolvePersist!: (games: NormalizedGame[] | null) => void;
+  const persistPromise = new Promise<NormalizedGame[] | null>((resolve) => {
+    resolvePersist = resolve;
+  });
+
+  scheduleAfter(async () => {
+    const gamesToPersist = await persistPromise;
+    if (!gamesToPersist || gamesToPersist.length < MIN_REQUIRED_GAMES) return;
+    try {
+      await persistIngestedTwin({
+        chesscomUsername,
+        lichessUsername,
+        games: gamesToPersist,
+      });
+    } catch (err) {
+      console.warn("[EloTwin] Server twin save failed:", err);
+    }
+  });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -107,17 +137,7 @@ export async function POST(request: Request): Promise<Response> {
           });
         }
       } finally {
-        if (completed && completed.length >= MIN_REQUIRED_GAMES) {
-          try {
-            await persistIngestedTwin({
-              chesscomUsername,
-              lichessUsername,
-              games: completed,
-            });
-          } catch (err) {
-            console.warn("[EloTwin] Server twin save failed:", err);
-          }
-        }
+        resolvePersist(completed);
         try {
           controller.close();
         } catch {

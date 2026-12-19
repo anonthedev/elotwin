@@ -41,9 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local engine and model binaries (hosted on R2 in production)
+# local model and ORT WASM binaries (hosted on R2/CDN in production; Stockfish lite ~1.8 MB stays in repo)
 /public/models/
-/public/engines/
+/public/engines/ort/
 
 # local benchmark game cache, Modal venv, and downloaded datasets
 /.cache/

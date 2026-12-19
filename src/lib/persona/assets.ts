@@ -5,6 +5,8 @@ export const MAIA_MODEL_STORAGE_KEY = "elotwin:maia-model";
 export const TEMPERATURE_STORAGE_KEY = "elotwin:temperature";
 export const DEFAULT_MAIA_MODELS_BASE_URL =
   "https://huggingface.co/cemoss17/maia3-onnx/resolve/main";
+export const DEFAULT_ORT_WASM_BASE_URL =
+  "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist";
 
 export const DEFAULT_MAIA_MODEL: MaiaModelVariant = "5m";
 export const DEFAULT_TEMPERATURE = 0.85;
@@ -45,10 +47,16 @@ export function resolveAssetUrls(
       ? `${assetsPrefix}/models`
       : DEFAULT_MAIA_MODELS_BASE_URL;
 
+  const resolvedOrtBase = ortBase
+    ? ortBase
+    : assetsPrefix
+      ? `${assetsPrefix}/engines/ort`
+      : DEFAULT_ORT_WASM_BASE_URL;
+
   return {
     maiaModelUrl: (variant: MaiaModelVariant) =>
       `${resolvedModelsPrefix}/maia3_${variant}.onnx`,
-    ortWasmPath: ortBase ? `${ortBase}/` : `${assetsPrefix}/engines/ort/`,
+    ortWasmPath: `${resolvedOrtBase}/`,
     stockfishJsUrl: `${assetsPrefix}/engines/stockfish-19-lite-single.js`,
     stockfishWasmUrl: `${assetsPrefix}/engines/stockfish-19-lite-single.wasm`,
   };

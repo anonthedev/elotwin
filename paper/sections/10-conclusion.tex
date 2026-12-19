@@ -1,12 +1,20 @@
+\FloatBarrier
 \section{Conclusion}
 \label{sec:conclusion}
 
-Freezing Maia-3 and training a rank-8 LoRA adapter per player is a simple, effective way to model individual chess players.
-On Maia4All's $110$-player unseen cohort, the adapter raises Maia-3 \texttt{79m} top-1 accuracy from $54.07\%$ to $58.17\%$ and reduces perplexity from $4.080$ to $3.514$, improving all $110$ players and adding $+2.55$ points even past move $15$ where no opening book applies.
-A $128$-dimensional player embedding on the same backbone gains only $0.72$ points.
-The adapted \texttt{79m} system exceeds the released Maia4All prototype already at $800$ training positions, and adapted \texttt{23m} ($430$\,KB in fp16) already beats stock \texttt{79m} by $3.53$ points.
+We freeze Maia-3 and train a rank-8 LoRA adapter on one player's games.
+On the $110$-player Maia4All unseen cohort, the \texttt{79m} adapter raises top-1 accuracy from $54.07\%$ to $58.17\%$ and lowers perplexity from $4.080$ to $3.514$.
+The adapter improves top-1 accuracy and perplexity for all $110$ players.
+On ply $31$ and later, where the opening book does not apply, it adds $2.55$ points.
+A $128$-dimensional embedding on the same backbone adds $0.72$ points.
+At $800$ training positions, \texttt{79m} with LoRA scores $54.83\%$, above the released Maia4All-Prototype score of $54.43\%$ at $100{,}000$ positions.
+The \texttt{23m} adapter occupies about $430$\,KB in fp16 and scores $57.61\%$, $3.53$ points above stock \texttt{79m}.
 
-A same-backbone control on Maia-2 clarifies where the gains come from: LoRA beats Maia4All-Prototype at $100{,}000$ positions ($55.32\%$ vs.\ $54.43\%$), while Maia4All's prototype prior remains stronger on Maia-2 at $800$ to $8{,}000$ positions.
-Combining the stronger Maia-3 backbone with LoRA delivers strong personalization across the entire history range.
-On complete games where plies $1$--$10$ are intact, Maia-3 \texttt{79m} with LoRA and the opening book reaches $61.42\%$ top-1 accuracy on $55$ stratified players, and the book adds $3.85$ points on plies $1$--$10$ on top of LoRA.
-Together, a few hundred kilobytes of LoRA weights and a lightweight opening tree cover both a player's early repertoire and their middlegame and endgame style.
+The Maia-2 control separates the backbone from the adapter.
+On Maia-2, LoRA reaches $55.32\%$ at $100{,}000$ positions and beats Maia4All-Prototype's $54.43\%$.
+At $800$, $2{,}000$, and $8{,}000$ positions, Maia4All-Prototype scores higher than LoRA on Maia-2.
+Maia-3 supplies the stronger rating-band model, and LoRA supplies the per-player fit.
+
+On the $55$-player full-game cohort, \texttt{79m} with LoRA and the opening book reaches $61.42\%$ top-1 accuracy.
+The book adds $3.85$ points on plies $1$ to $10$ on top of LoRA and changes no move on ply $31$ and later.
+The live EloTwin client still plays with stock Maia-3 and the opening book.

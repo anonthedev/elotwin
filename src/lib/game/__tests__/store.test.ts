@@ -158,4 +158,64 @@ describe("Zustand EloTwin store (clocks, game lifecycle, and shared twin state)"
     expect(calls.some((call) => call.startsWith("POST /api/twins"))).toBe(false);
     expect(calls.some((call) => call.includes("/api/ingestion"))).toBe(true);
   });
+
+  it("retries GET /api/twins and loads from cache when /api/ingestion responds 409", async () => {
+    const calls: string[] = [];
+    let cacheLookupCount = 0;
+    const mockProfile = {
+      targetElo: 1800,
+      platformElos: { chesscom: 1800, lichess: null },
+      gameCount: 250,
+      openingTree: { white: {}, black: {}, whitePositions: 0, blackPositions: 0 },
+      style: {
+        aggression: 0.5,
+        queenTradeRate: 0.3,
+        castlingSide: { kingside: 0.7, queenside: 0.2, uncastled: 0.1 },
+        castlingTiming: { early: 0.6, late: 0.4 },
+        summary: "Balanced",
+      },
+      blunder: {
+        blunderRate: 0.08,
+        acpl: 45,
+        wpTolerance: 0.2,
+        wpPenaltyScale: 0.15,
+        minRetention: 0.15,
+        sampleMoves: 40,
+        isMeasured: true,
+      },
+      clock: {
+        hasClockData: false,
+        phaseMediansMs: { opening: 2000, middlegame: 3000, endgame: 2500 },
+        phaseSpreadMs: { opening: 500, middlegame: 800, endgame: 600 },
+      },
+    };
+
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.includes("/api/twins?")) {
+        cacheLookupCount += 1;
+        if (cacheLookupCount === 1) {
+          return Response.json({ hit: false, configured: true });
+        }
+        return Response.json({ hit: true, configured: true, profile: mockProfile });
+      }
+      return Response.json(
+        { type: "error", errors: ["Already cached."] },
+        { status: 409 },
+      );
+    };
+
+    await useEloTwinStore.getState().startIngestion("", "Hikaru", fetchImpl);
+
+    const state = useEloTwinStore.getState();
+    expect(state.errors).toEqual([]);
+    expect(state.loadedFromCache).toBe(true);
+    expect(state.cachedProfile?.targetElo).toBe(1800);
+    expect(calls).toEqual([
+      "GET /api/twins?chesscom=Hikaru",
+      "POST /api/ingestion",
+      "GET /api/twins?chesscom=Hikaru",
+    ]);
+  });
 });

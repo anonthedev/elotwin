@@ -220,58 +220,64 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
     const isCurrent = () =>
       get().lookupId === currentLookupId && !controller.signal.aborted;
 
-    // 1. Check persistent Supabase cache first for instant serve-first load.
-    try {
-      const params = new URLSearchParams();
-      if (trimmedChesscom) params.set("chesscom", trimmedChesscom);
-      if (trimmedLichess) params.set("lichess", trimmedLichess);
-      const cacheRes = await fetchImpl(`/api/twins?${params.toString()}`, {
-        method: "GET",
-        signal: controller.signal,
-      });
-      if (!isCurrent()) return;
-      if (cacheRes.status === 400 || cacheRes.status === 429) {
-        let message =
-          cacheRes.status === 429 ? RATE_LIMIT_ERROR : INVALID_USERNAME_ERROR;
-        try {
-          const payload = (await cacheRes.json()) as { error?: string };
-          if (typeof payload.error === "string" && payload.error.trim()) {
-            message = payload.error;
-          }
-        } catch {
-          // Use the default message for this status.
-        }
-        if (!isCurrent()) return;
-        set({
-          errors: [message],
-          isInitialLoading: false,
-          isSyncingMore: false,
+    const params = new URLSearchParams();
+    if (trimmedChesscom) params.set("chesscom", trimmedChesscom);
+    if (trimmedLichess) params.set("lichess", trimmedLichess);
+    const twinCacheUrl = `/api/twins?${params.toString()}`;
+
+    const tryLoadCachedTwin = async (): Promise<"hit" | "miss" | "handled"> => {
+      try {
+        const cacheRes = await fetchImpl(twinCacheUrl, {
+          method: "GET",
+          signal: controller.signal,
         });
-        return;
-      }
-      if (cacheRes.ok) {
-        const payload = (await cacheRes.json()) as {
-          hit?: boolean;
-          profile?: PersonaProfile;
-        };
-        if (payload.hit && payload.profile && isCurrent()) {
+        if (!isCurrent()) return "handled";
+        if (cacheRes.status === 400 || cacheRes.status === 429) {
+          let message =
+            cacheRes.status === 429 ? RATE_LIMIT_ERROR : INVALID_USERNAME_ERROR;
+          try {
+            const payload = (await cacheRes.json()) as { error?: string };
+            if (typeof payload.error === "string" && payload.error.trim()) {
+              message = payload.error;
+            }
+          } catch {
+            // Use the default message for this status.
+          }
+          if (!isCurrent()) return "handled";
           set({
-            cachedProfile: payload.profile,
-            loadedFromCache: true,
+            errors: [message],
             isInitialLoading: false,
             isSyncingMore: false,
           });
-          return;
+          return "handled";
         }
+        if (cacheRes.ok) {
+          const payload = (await cacheRes.json()) as {
+            hit?: boolean;
+            profile?: PersonaProfile;
+          };
+          if (payload.hit && payload.profile && isCurrent()) {
+            set({
+              cachedProfile: payload.profile,
+              loadedFromCache: true,
+              isInitialLoading: false,
+              isSyncingMore: false,
+            });
+            return "hit";
+          }
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return "handled";
+        }
+        // Fall through to live streaming on cache lookup errors.
       }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return;
-      }
-      // Fall through to live streaming on cache lookup errors.
-    }
+      return "miss";
+    };
 
-    if (!isCurrent()) return;
+    // 1. Check persistent Supabase cache first for instant serve-first load.
+    const initialCacheOutcome = await tryLoadCachedTwin();
+    if (initialCacheOutcome !== "miss" || !isCurrent()) return;
 
     // 2. Cache miss (or Supabase unconfigured): stream live via /api/ingestion.
     // The server builds and saves the twin when the stream finishes.
@@ -287,6 +293,12 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
       });
 
       if (!isCurrent()) return;
+
+      // Another request may have finished caching this twin between our GET and POST.
+      if (response.status === 409) {
+        const retryOutcome = await tryLoadCachedTwin();
+        if (retryOutcome !== "miss" || !isCurrent()) return;
+      }
 
       if (!response.ok) {
         let errorMessages = [

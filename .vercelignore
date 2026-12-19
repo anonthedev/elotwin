@@ -1,8 +1,6 @@
-# Product deploys only need the Next.js app. Research stays in git history
-# and is excluded from Vercel uploads.
-.cache
-paper
-benchmarks
-specs
-public/models
-public/engines
+# Local caches, research benchmarks, paper artifacts, and large local model/WASM binaries
+.cache/
+benchmarks/
+paper/
+public/models/
+public/engines/ort/

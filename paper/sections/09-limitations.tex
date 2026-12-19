@@ -1,25 +1,32 @@
+\FloatBarrier
 \section{Limitations}
 \label{sec:limitations}
 
-\paragraph{Move matching versus played games.}
-All experiments in this paper measure single-move prediction on recorded human games: top-1 accuracy, top-3 accuracy, and perplexity.
-Higher move-matching accuracy does not by itself prove that an adapted model plays with the same rating, blunder distribution, or endgame conversion rate as the player in full self-play or human-versus-twin games.
-Measuring played strength and stylistic fidelity in full games remains future work.
+The experiments score one recorded move at a time.
+They report top-1 accuracy, top-3 accuracy, and perplexity on held-out positions.
+A higher move-matching score does not show that the adapted model has the player's rating, blunder rate, or endgame conversion in a full game.
+We did not run human-versus-twin games or engine matches.
 
-\paragraph{Time controls, platforms, and population shift.}
-Both the Maia4All cohort and our $55$-player full-game cohort consist of Lichess blitz games.
-Bullet, rapid, classical, and over-the-board play have different time pressures and opening preparation, and Chess.com ratings differ in scale from Lichess ratings.
-In addition, chronological splits treat a player's style as stationary across the split boundary; players who change opening repertoires or gain several hundred rating points during the history window will be harder to predict.
+Both cohorts are Lichess blitz games.
+Bullet, rapid, classical, and over-the-board games have different clocks and opening preparation.
+Chess.com ratings use a different scale from Lichess ratings.
+The chronological split also treats a player's recent play as continuous with the training games.
+A player who changes openings or gains several hundred rating points inside the history window is harder to predict.
 
-\paragraph{Single-position encoding on Maia4All.}
-Because the released Maia4All dataset stores individual FENs without prior moves, Maia-3 receives eight copies of the current board on that benchmark rather than a true $8$-ply move history.
-Our full-game cohort removes this mismatch by keeping complete games.
+The Maia4All release stores one position per record and omits the preceding moves.
+On that cohort, Maia-3 receives eight copies of the current board.
+The full-game cohort keeps the true previous boards.
+The Maia4All protocol also sets the opponent rating input to the player's own rating.
 
-\paragraph{Per-player training cost and serving.}
-Unlike an in-context or prototype-initialized embedding that requires only a small forward-backward fit over a $128$-dimensional vector, LoRA requires gradient updates through the transformer backbone for each player.
-While $12$ to $96$ seconds on an L40S is inexpensive for offline or on-demand personalization, it still requires server-side GPU compute and adapter storage rather than pure client-side inference.
+LoRA training needs a GPU for each player.
+On one L40S, a \texttt{23m} adapter takes $11.9$\,s at $M = 20{,}000$ and $41.5$\,s at $M = 100{,}000$.
+A \texttt{79m} adapter takes $27.4$\,s and $95.5$\,s at those budgets.
+The live EloTwin client does not train or serve these adapters.
 
-\paragraph{Consent and mimetic misuse.}
-As \citet{mcilroyyoung2022mimetic} note, a model trained to imitate a named person raises concerns around consent, competitive preparation against unwilling players, and impersonation.
-All benchmark games in this study come from public Lichess archives, and the $55$-player full-game cohort is reported in aggregate rather than as targeting tools for named individuals.
-Production deployment of per-player adapters should distinguish between a user cloning their own account and training adapters on third parties without consent.
+The KL sweep uses $11$ players, one from each rating bin.
+The Maia-2 control and the main Maia-3 results use all $110$ players.
+
+A model of a named player raises questions of consent, preparation against an unwilling opponent, and impersonation~\citep{mcilroyyoung2022mimetic}.
+The benchmark games are public Lichess games.
+The $55$-player results are reported as averages over players.
+A deployment should separate a user who fits an adapter to their own games from an adapter trained on another person without consent.

@@ -67,6 +67,23 @@ export interface SaveTwinSnapshotParams {
   };
 }
 
+export async function hasCachedTwin(
+  chesscomUsername: string,
+  lichessUsername: string,
+): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+
+  const twinKey = buildTwinKey(chesscomUsername, lichessUsername);
+  const { data, error } = await supabase
+    .from("twins")
+    .select("twin_key")
+    .eq("twin_key", twinKey)
+    .maybeSingle<{ twin_key: string }>();
+
+  return !error && Boolean(data);
+}
+
 export async function getCachedTwin(
   chesscomUsername: string,
   lichessUsername: string,
@@ -408,22 +425,30 @@ export async function deleteInactiveTwins(
     return { deleted: 0, skipped: false };
   }
 
-  const paths = staleRows
-    .map((r) => r.opening_tree_path)
-    .filter((p) => p.length > 0);
-  if (paths.length > 0) {
-    await supabase.storage.from(OPENING_TREES_BUCKET).remove(paths);
+  const CLEANUP_BATCH_SIZE = 100;
+  let totalDeleted = 0;
+
+  for (let i = 0; i < staleRows.length; i += CLEANUP_BATCH_SIZE) {
+    const chunk = staleRows.slice(i, i + CLEANUP_BATCH_SIZE);
+    const paths = chunk
+      .map((r) => r.opening_tree_path)
+      .filter((p) => p.length > 0);
+    if (paths.length > 0) {
+      await supabase.storage.from(OPENING_TREES_BUCKET).remove(paths);
+    }
+
+    const keys = chunk.map((r) => r.twin_key);
+    const { error: deleteError } = await supabase
+      .from("twins")
+      .delete()
+      .in("twin_key", keys);
+
+    if (deleteError) {
+      throw new Error(`Failed to delete inactive twins: ${deleteError.message}`);
+    }
+
+    totalDeleted += keys.length;
   }
 
-  const keys = staleRows.map((r) => r.twin_key);
-  const { error: deleteError } = await supabase
-    .from("twins")
-    .delete()
-    .in("twin_key", keys);
-
-  if (deleteError) {
-    throw new Error(`Failed to delete inactive twins: ${deleteError.message}`);
-  }
-
-  return { deleted: keys.length, skipped: false };
+  return { deleted: totalDeleted, skipped: false };
 }

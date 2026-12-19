@@ -3,6 +3,7 @@ import type { NormalizedGame } from "@/lib/ingestion/types";
 import {
   DEFAULT_MAIA_MODEL,
   DEFAULT_MAIA_MODELS_BASE_URL,
+  DEFAULT_ORT_WASM_BASE_URL,
   DEFAULT_TEMPERATURE,
   MAIA_MODEL_STORAGE_KEY,
   readStoredMaiaModel,
@@ -163,7 +164,7 @@ describe("position parser, asset resolution, storage, and engine degradation", (
     expect(resolveDefaultMaiaModel(false, emptyStorage)).toBe("5m");
   });
 
-  it("resolves Maia models from Hugging Face by default, respects NEXT_PUBLIC_MODELS_BASE_URL and NEXT_PUBLIC_ASSETS_BASE_URL, and serves ORT/Stockfish from local /engines paths when unset", () => {
+  it("resolves Maia models from Hugging Face and ORT WASM from jsDelivr by default, serves Stockfish from /engines, and respects env overrides", () => {
     delete process.env.NEXT_PUBLIC_ASSETS_BASE_URL;
     delete process.env.NEXT_PUBLIC_MODELS_BASE_URL;
     delete process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL;
@@ -174,7 +175,7 @@ describe("position parser, asset resolution, storage, and engine degradation", (
     expect(defaultUrls.maiaModelUrl("23m")).toBe(
       `${DEFAULT_MAIA_MODELS_BASE_URL}/maia3_23m.onnx`,
     );
-    expect(defaultUrls.ortWasmPath).toBe("/engines/ort/");
+    expect(defaultUrls.ortWasmPath).toBe(`${DEFAULT_ORT_WASM_BASE_URL}/`);
     expect(defaultUrls.stockfishJsUrl).toBe(
       "/engines/stockfish-19-lite-single.js",
     );

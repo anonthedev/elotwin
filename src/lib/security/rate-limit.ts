@@ -29,12 +29,14 @@ interface MemoryBucket {
   hits: number;
 }
 
+const SHARED_LIMITER_COOLDOWN_MS = 60_000;
+
 const buckets = new Map<string, MemoryBucket>();
-let sharedLimiterUnavailable = false;
+let sharedLimiterRetryAfterMs = 0;
 
 export function resetRateLimitsForTests(): void {
   buckets.clear();
-  sharedLimiterUnavailable = false;
+  sharedLimiterRetryAfterMs = 0;
 }
 
 export function clientIp(request: Request): string {
@@ -107,24 +109,34 @@ async function bumpSharedWindow(
   windowMs: number,
   now: number,
 ): Promise<number | null> {
-  if (sharedLimiterUnavailable) return null;
+  if (now < sharedLimiterRetryAfterMs) return null;
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
 
   const windowStart = new Date(now - (now % windowMs)).toISOString();
-  const { data, error } = await supabase.rpc("bump_rate_limit", {
-    p_bucket: bucket,
-    p_window_start: windowStart,
-  });
-  if (error) {
-    sharedLimiterUnavailable = true;
+  try {
+    const { data, error } = await supabase.rpc("bump_rate_limit", {
+      p_bucket: bucket,
+      p_window_start: windowStart,
+    });
+    if (error) {
+      sharedLimiterRetryAfterMs = now + SHARED_LIMITER_COOLDOWN_MS;
+      console.warn(
+        "[EloTwin] Shared rate limit unavailable; falling back to per-instance limits for 60s.",
+        error.message,
+      );
+      return null;
+    }
+    sharedLimiterRetryAfterMs = 0;
+    return asHitCount(data);
+  } catch (err) {
+    sharedLimiterRetryAfterMs = now + SHARED_LIMITER_COOLDOWN_MS;
     console.warn(
-      "[EloTwin] Shared rate limit unavailable; using per-instance limits.",
-      error.message,
+      "[EloTwin] Shared rate limit RPC threw; falling back to per-instance limits for 60s.",
+      err instanceof Error ? err.message : err,
     );
     return null;
   }
-  return asHitCount(data);
 }
 
 export async function consumeRateLimit(

@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { after, NextResponse } from "next/server";
 import { runTwinDeltaSync } from "@/lib/cache/delta-sync";
 import { isStaleForDeltaSync, isSyncLocked } from "@/lib/cache/keys";
@@ -7,6 +8,8 @@ import { INVALID_USERNAME_ERROR, RATE_LIMIT_ERROR } from "@/lib/ingestion/messag
 import { enforceRateLimits } from "@/lib/security/guard";
 import { parsePlatformHandle } from "@/lib/security/handles";
 import { clientIp, consumeRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+
+export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -89,25 +92,42 @@ export async function GET(request: Request) {
       }
     });
 
-    return NextResponse.json(
-      {
-        hit: true,
-        configured: true,
-        profile: cached.profile,
-        meta: {
-          twinKey: cached.row.twin_key,
-          displayName: cached.row.display_name,
-          chesscomUsername: cached.row.chesscom_username ?? "",
-          lichessUsername: cached.row.lichess_username ?? "",
-          gameCount: cached.row.game_count,
-          syncedAt: cached.row.synced_at,
-          lastGameAt: cached.row.last_game_at,
-          isFeatured: cached.row.is_featured,
-          deltaSyncScheduled: shouldDeltaSync,
-        },
+    const payload = {
+      hit: true,
+      configured: true,
+      profile: cached.profile,
+      meta: {
+        twinKey: cached.row.twin_key,
+        displayName: cached.row.display_name,
+        chesscomUsername: cached.row.chesscom_username ?? "",
+        lichessUsername: cached.row.lichess_username ?? "",
+        gameCount: cached.row.game_count,
+        syncedAt: cached.row.synced_at,
+        lastGameAt: cached.row.last_game_at,
+        isFeatured: cached.row.is_featured,
+        deltaSyncScheduled: shouldDeltaSync,
       },
-      { headers: NO_STORE },
-    );
+    };
+
+    const acceptsGzip = (request.headers.get("accept-encoding") ?? "")
+      .toLowerCase()
+      .includes("gzip");
+    if (acceptsGzip) {
+      const compressed = gzipSync(Buffer.from(JSON.stringify(payload), "utf8"), {
+        level: 6,
+      });
+      return new Response(new Uint8Array(compressed), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Encoding": "gzip",
+          Vary: "Accept-Encoding",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    return NextResponse.json(payload, { headers: NO_STORE });
   } catch (err) {
     console.warn("[EloTwin] Twin cache lookup failed, falling back to live:", err);
     return NextResponse.json(
