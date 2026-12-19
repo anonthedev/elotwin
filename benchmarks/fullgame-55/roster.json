@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T01:50:13Z",
+  "generatedAt": "2026-12-19T02:11:23Z",
   "seed": 42,
   "perBin": 5,
   "bins": [
@@ -89,9 +89,10 @@
         "gogy14",
         "taeldany",
         "anilden",
-        "Jacchrist"
+        "Jacchrist",
+        "SanFelix"
       ],
-      "count": 4
+      "count": 5
     },
     {
       "name": "1700-1799",
@@ -100,31 +101,50 @@
       "players": [
         "MonecxyCulture",
         "Samvel_M",
+        "almiranteb",
         "lafitt",
         "backlash9"
       ],
-      "count": 4
+      "count": 5
     },
     {
       "name": "1800-1899",
       "lo": 1800,
       "hi": 1900,
-      "players": [],
-      "count": 0
+      "players": [
+        "Meteorodrin_14",
+        "KogSergey",
+        "cheping",
+        "DrAGoN909",
+        "capricorno64"
+      ],
+      "count": 5
     },
     {
       "name": "1900-1999",
       "lo": 1900,
       "hi": 2000,
-      "players": [],
-      "count": 0
+      "players": [
+        "j001alc",
+        "Omar_Aktham",
+        "ACP2023",
+        "Lenao",
+        "KrugkyakovStanislav"
+      ],
+      "count": 5
     },
     {
       "name": ">=2000",
       "lo": 2000,
       "hi": 9999,
-      "players": [],
-      "count": 0
+      "players": [
+        "azizk83",
+        "Erick-Make",
+        "Saltsgreatestenemy",
+        "jumpingknight20",
+        "Polyclinical"
+      ],
+      "count": 5
     }
   ],
   "players": [
@@ -537,6 +557,18 @@
       "testSpanDays": 39.533
     },
     {
+      "username": "SanFelix",
+      "file": "li_sanfelix.json",
+      "bin": "1600-1699",
+      "profileElo": 1647,
+      "targetElo": 1686,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 143.597,
+      "testSpanDays": 112.829
+    },
+    {
       "username": "MonecxyCulture",
       "file": "li_monecxyculture.json",
       "bin": "1700-1799",
@@ -561,6 +593,18 @@
       "testSpanDays": 7.671
     },
     {
+      "username": "almiranteb",
+      "file": "li_almiranteb.json",
+      "bin": "1700-1799",
+      "profileElo": 1730,
+      "targetElo": 1726,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 145.226,
+      "testSpanDays": 85.71
+    },
+    {
       "username": "lafitt",
       "file": "li_lafitt.json",
       "bin": "1700-1799",
@@ -583,6 +627,186 @@
       "testGames": 200,
       "trainSpanDays": 119.136,
       "testSpanDays": 40.516
+    },
+    {
+      "username": "Meteorodrin_14",
+      "file": "li_meteorodrin_14.json",
+      "bin": "1800-1899",
+      "profileElo": 1841,
+      "targetElo": 1804,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 245.774,
+      "testSpanDays": 125.282
+    },
+    {
+      "username": "KogSergey",
+      "file": "li_kogsergey.json",
+      "bin": "1800-1899",
+      "profileElo": 1829,
+      "targetElo": 1816,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 141.201,
+      "testSpanDays": 25.305
+    },
+    {
+      "username": "cheping",
+      "file": "li_cheping.json",
+      "bin": "1800-1899",
+      "profileElo": 1806,
+      "targetElo": 1821,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 251.031,
+      "testSpanDays": 126.973
+    },
+    {
+      "username": "DrAGoN909",
+      "file": "li_dragon909.json",
+      "bin": "1800-1899",
+      "profileElo": 1874,
+      "targetElo": 1858,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 350.527,
+      "testSpanDays": 29.469
+    },
+    {
+      "username": "capricorno64",
+      "file": "li_capricorno64.json",
+      "bin": "1800-1899",
+      "profileElo": 1876,
+      "targetElo": 1877,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 278.775,
+      "testSpanDays": 14.276
+    },
+    {
+      "username": "j001alc",
+      "file": "li_j001alc.json",
+      "bin": "1900-1999",
+      "profileElo": 1917,
+      "targetElo": 1904,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 42.744,
+      "testSpanDays": 11.247
+    },
+    {
+      "username": "Omar_Aktham",
+      "file": "li_omar_aktham.json",
+      "bin": "1900-1999",
+      "profileElo": 1896,
+      "targetElo": 1944,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 167.684,
+      "testSpanDays": 28.941
+    },
+    {
+      "username": "ACP2023",
+      "file": "li_acp2023.json",
+      "bin": "1900-1999",
+      "profileElo": 1926,
+      "targetElo": 1958,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 497.704,
+      "testSpanDays": 41.508
+    },
+    {
+      "username": "Lenao",
+      "file": "li_lenao.json",
+      "bin": "1900-1999",
+      "profileElo": 1920,
+      "targetElo": 1959,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 375.882,
+      "testSpanDays": 510.427
+    },
+    {
+      "username": "KrugkyakovStanislav",
+      "file": "li_krugkyakovstanislav.json",
+      "bin": "1900-1999",
+      "profileElo": 1968,
+      "targetElo": 1996,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 1257.508,
+      "testSpanDays": 339.825
+    },
+    {
+      "username": "azizk83",
+      "file": "li_azizk83.json",
+      "bin": ">=2000",
+      "profileElo": 1948,
+      "targetElo": 2002,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 20.388,
+      "testSpanDays": 2.994
+    },
+    {
+      "username": "Erick-Make",
+      "file": "li_erick-make.json",
+      "bin": ">=2000",
+      "profileElo": 1968,
+      "targetElo": 2007,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 33.485,
+      "testSpanDays": 6.585
+    },
+    {
+      "username": "Saltsgreatestenemy",
+      "file": "li_saltsgreatestenemy.json",
+      "bin": ">=2000",
+      "profileElo": 2288,
+      "targetElo": 2324,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 391.785,
+      "testSpanDays": 107.764
+    },
+    {
+      "username": "jumpingknight20",
+      "file": "li_jumpingknight20.json",
+      "bin": ">=2000",
+      "profileElo": 2912,
+      "targetElo": 2600,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 1245.12,
+      "testSpanDays": 524.794
+    },
+    {
+      "username": "Polyclinical",
+      "file": "li_polyclinical.json",
+      "bin": ">=2000",
+      "profileElo": 2887,
+      "targetElo": 2600,
+      "totalGames": 1000,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainSpanDays": 819.813,
+      "testSpanDays": 241.993
     }
   ]
 }

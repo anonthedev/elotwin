@@ -49,12 +49,12 @@ Candidates come from recent Lichess blitz arenas, the Lichess blitz leaderboard,
 We exclude bot accounts, closed accounts, accounts with a provisional blitz rating, accounts with fewer than $1{,}000$ blitz games, and the author's account.
 We also exclude the five accounts used in an earlier pilot (Appendix~\ref{app:pilot}).
 For each player we download rated standard blitz games through the public Lichess API, keep games with at least ten plies, and keep the most recent $1{,}000$ games.
-A player enters the cohort only with at least $800$ such games.
-The cohort was collected on \tbd{date}.
+A player enters the cohort only with at least $800$ such games; every player in our cohort reached the $1{,}000$-game cap.
+The cohort was collected on 19~December 2026, with train-split ratings spanning $990$ to $2600$.
 
 The split is chronological.
 The earliest $80\%$ of each player's games form the training set and the latest $20\%$ the test set.
-The cohort contains \tbd{N} training games and \tbd{N} test games, with \tbd{N} test positions.
+The cohort contains $44{,}000$ training games and $11{,}000$ test games, with $378{,}013$ test positions.
 Within the training set, the latest $10\%$ of games, and at least $12$ games, serve as validation for checkpoint selection.
 
 The player's rating input is computed from training games only.

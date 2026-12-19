@@ -21,13 +21,13 @@
 
 \begin{abstract}
 Human chess models such as Maia-3 predict the moves of a rating band.
-We personalize a frozen Maia-3 backbone with a rank-8 LoRA adapter trained on one player's own history.
-On Maia4All's official cohort of 110 unseen Lichess blitz players, Maia-3 \texttt{79m} with this adapter reaches $58.17\%$ top-1 accuracy and $3.514$ perplexity, up from $54.07\%$ and $4.080$ for the frozen model, and the adapter improves every player.
-A 128-dimensional player embedding on the same backbone reaches $54.80\%$.
-The adapted \texttt{79m} system exceeds the released Maia4All prototype, which scores $54.43\%$ and $4.058$ on the same protocol, and at $800$ training positions, about $30$ games, it already scores $54.83\%$.
+We freeze Maia-3 and train a rank-8 LoRA adapter on one player's own games.
+On Maia4All's official cohort of $110$ unseen Lichess blitz players, Maia-3 \texttt{79m} with this adapter reaches $58.17\%$ top-1 accuracy and $3.514$ perplexity, up from $54.07\%$ and $4.080$ for the frozen model, and the adapter improves every player.
+A $128$-dimensional player embedding on the same backbone reaches $54.80\%$.
+The adapted \texttt{79m} model exceeds the released Maia4All prototype, which scores $54.43\%$ and $4.058$ on the same protocol, and at $800$ training positions, about $30$ games, it scores $54.83\%$.
 The adapter has $219{,}904$ parameters on Maia-3 \texttt{23m}, about $430$\,KB in fp16, and $436{,}992$ parameters on \texttt{79m}, about $854$\,KB.
-As a same-backbone check, rank-8 LoRA on Maia-2 reaches $55.32\%$ at $100{,}000$ positions, ahead of Maia4All's $54.43\%$, and remains behind Maia4All at $800$ to $8{,}000$ positions.
-On a separate stratified cohort of $55$ Lichess blitz players with intact opening moves, \tbd{insert one-clause full-game opening-book summary}.
+On Maia-2, the same adapter reaches $55.32\%$ at $100{,}000$ positions, ahead of Maia4All's $54.43\%$, and remains behind Maia4All at $800$ to $8{,}000$ positions.
+On a separate stratified cohort of $55$ Lichess blitz players with intact opening moves, Maia-3 \texttt{79m} with LoRA and an opening book reaches $61.42\%$ top-1 accuracy, and the book adds $3.85$ points on plies $1$--$10$ on top of LoRA.
 \end{abstract}
 
 \section{Introduction}
@@ -45,21 +45,24 @@ A model of one named player has to predict that player's move.
 Fine-tuning Maia on one player's games raised accuracy after about $5{,}000$ games from that player~\citep{mcilroyyoung2022individual}.
 Maia4All enriches Maia-2 with prototypes and then fits a small individual embedding~\citep{tang2025maia4all}.
 Maia4All reports personalization from about $20$ games.
-On the released 110-player unseen cohort, Maia4All-Prototype reaches $54.43\%$ top-1 accuracy and $4.058$ perplexity with up to $100{,}000$ training positions per player.
+On the released $110$-player unseen cohort, Maia4All-Prototype reaches $54.43\%$ top-1 accuracy and $4.058$ perplexity with up to $100{,}000$ training positions per player.
 
 We freeze Maia-3 and train a rank-8 LoRA adapter for each player~\citep{hu2022lora}.
 The adapter sits on the token-projection, feed-forward, and move-projection layers of Maia-3.
-Training uses cross-entropy with a light KL anchor to the frozen model on that player's training moves, with a chronological validation split inside the training prefix.
+We train the adapter with cross-entropy on that player's training moves, using a chronological validation split inside the training prefix.
 If validation loss does not beat the frozen model, we keep the frozen model.
-We also train a 128-dimensional embedding of the player's rating on the same frozen Maia-3 model.
+We also train a $128$-dimensional embedding of the player's rating on the same frozen Maia-3 model.
 
-Stock Maia-3 \texttt{79m} scores $54.07\%$ top-1 and $4.080$ perplexity on this cohort.
-The 128-dimensional embedding reaches $54.80\%$ top-1.
-Rank-8 LoRA reaches $58.17\%$ top-1 and $3.514$ perplexity, which is $4.10$ points above stock Maia-3 \texttt{79m} (paired bootstrap $95\%$ CI $[+3.76, +4.46]$).
-LoRA raises top-1 accuracy and lowers perplexity for all $110$ players, and still adds $+2.55$ points on ply $31$ and later where no opening book applies.
+The main result is the Maia-3 adapter.
+Stock Maia-3 \texttt{79m} scores $54.07\%$ top-1 and $4.080$ perplexity on the Maia4All cohort.
+The $128$-dimensional embedding reaches $54.80\%$ top-1.
+Rank-8 LoRA reaches $58.17\%$ top-1 and $3.514$ perplexity, which is $4.10$ points above stock Maia-3 \texttt{79m} with a paired bootstrap $95\%$ confidence interval of $[+3.76, +4.46]$.
+LoRA raises top-1 accuracy and lowers perplexity for all $110$ players.
+On ply $31$ and later, where no opening book applies, LoRA still adds $2.55$ points.
 Maia4All-Prototype scores $54.43\%$ top-1 and $4.058$ perplexity on the same protocol.
 At $800$ training positions, about $30$ games, Maia-3 \texttt{79m} with LoRA scores $54.83\%$, and Maia-3 \texttt{23m} with LoRA scores $54.37\%$.
-The \texttt{23m} adapter has $219{,}904$ parameters and occupies about $430$\,KB in fp16; adapted \texttt{23m} ($57.61\%$) already beats stock \texttt{79m} by $3.53$ points.
+The \texttt{23m} adapter has $219{,}904$ parameters and occupies about $430$\,KB in fp16.
+Adapted \texttt{23m} scores $57.61\%$ and beats stock \texttt{79m} by $3.53$ points.
 The \texttt{79m} adapter has $436{,}992$ parameters and occupies about $854$\,KB.
 
 We also train the same adapter on Maia-2, the model Maia4All uses.
@@ -70,13 +73,19 @@ At $800$, $2{,}000$, and $8{,}000$ positions, Maia4All-Prototype scores higher t
 The $100{,}000$-position prefix is about $3{,}900$ games in this cohort.
 Maia-3 with LoRA scores above Maia4All-Prototype at $800$ positions.
 
+Maia4All removes plies $1$ through $10$ from every game, so that cohort cannot measure an opening book on the positions where players repeat a repertoire most often.
+We therefore collect a second cohort of $55$ Lichess blitz players, five in each of the same $11$ rating bins, with complete games.
+On this cohort, Maia-3 \texttt{79m} with LoRA reaches $60.82\%$ top-1 accuracy, and LoRA plus the opening book reaches $61.42\%$.
+The book hits $72.3\%$ of ply $1$--$10$ test positions and adds $3.85$ points on those plies on top of LoRA.
+On ply $31$ and later, LoRA adds $1.52$ points over stock \texttt{79m}, and the book changes nothing.
+
 This paper reports five results.
 \begin{enumerate}
   \item We specify a per-player LoRA recipe for Maia-3, including the adapter, the training schedule, and the leakage controls.
-  \item We evaluate that recipe on Maia4All's 110-player unseen cohort with the published prefixes, rating conditioning, metrics, and macro-average.
-  \item We compare stock Maia-3, a 128-dimensional rating embedding, LoRA, and LoRA plus an opening book on the same Maia-3 weights, including history length, skill bands, and game phase.
-  \item We train LoRA on Maia-2 for the same 110 players and report the history lengths at which LoRA beats Maia4All-Prototype and at which Maia4All-Prototype scores higher, alongside a KL-regularization sweep.
-  \item We evaluate the same systems on a stratified $55$-player full-game cohort with plies $1$--$10$ intact to measure the opening book where Maia4All cannot.
+  \item We evaluate that recipe on Maia4All's $110$-player unseen cohort with the published prefixes, rating conditioning, metrics, and macro-average.
+  \item We compare stock Maia-3, a $128$-dimensional rating embedding, LoRA, and LoRA plus an opening book on the same Maia-3 weights, including history length, skill bands, and game phase.
+  \item We train LoRA on Maia-2 for the same $110$ players and report the history lengths at which LoRA beats Maia4All-Prototype and at which Maia4All-Prototype scores higher, alongside a KL-regularization sweep.
+  \item We evaluate the same systems on a stratified $55$-player full-game cohort with plies $1$--$10$ intact.
 \end{enumerate}
 
 EloTwin currently plays with stock Maia-3 and an opening book.

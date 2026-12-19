@@ -26,7 +26,7 @@ VOLUME_NAME = "elotwin-bench-cache"
 CACHE_MOUNT = "/cache"
 PLAYERS_REMOTE_DIR = "/fullgame-55-players"
 RESULTS_REMOTE_DIR = f"{CACHE_MOUNT}/fullgame-55-results"
-PROTOCOL_VERSION = "fullgame55_v1"
+PROTOCOL_VERSION = "fullgame55_v2"
 L40S_USD_PER_HOUR = 1.95
 
 SYSTEMS = (
@@ -604,15 +604,32 @@ def run_player_experiment(
                     logits = logits_fn(tok, elos)
                 masked = logits.float().masked_fill(~mask, float("-inf"))
 
+                probs_gpu = torch.softmax(masked, dim=-1)
+                top3_gpu = torch.topk(probs_gpu, k=min(3, probs_gpu.size(-1)), dim=-1).indices
+                t1_gpu = top3_gpu[:, 0] == lbl
+                t3_gpu = (top3_gpu == lbl.unsqueeze(1)).any(dim=1)
+                p_raw_gpu = probs_gpu.gather(1, lbl.unsqueeze(1)).squeeze(1)
+                nll_gpu = -torch.log(p_raw_gpu.clamp_min(PROBABILITY_FLOOR))
+                nll_exact_gpu = -torch.log(p_raw_gpu.clamp_min(1e-12))
+
                 pl_slice = plies[start:end]
                 phase_sel = phase_masks(pl_slice)
                 for phase_name, sel in phase_sel.items():
                     idx = torch.as_tensor(np.where(sel)[0], device=device)
                     if idx.numel() > 0:
-                        raw_buckets[phase_name].add_from_logits(masked[idx], lbl[idx])
+                        bkt = raw_buckets[phase_name]
+                        bkt.positions += int(idx.numel())
+                        bkt.top1 += int(t1_gpu[idx].sum().item())
+                        bkt.top3 += int(t3_gpu[idx].sum().item())
+                        bkt.nll += float(nll_gpu[idx].double().sum().item())
+                        bkt.nll_exact += float(nll_exact_gpu[idx].double().sum().item())
 
                 if with_opening_tree:
-                    probs_batch = torch.softmax(masked, dim=-1).cpu()
+                    t1_cpu = t1_gpu.cpu().tolist()
+                    t3_cpu = t3_gpu.cpu().tolist()
+                    nll_cpu = nll_gpu.double().cpu().tolist()
+                    nll_exact_cpu = nll_exact_gpu.double().cpu().tolist()
+                    probs_batch = probs_gpu.cpu()
                     mask_cpu = data["masks"][start:end]
                     for i in range(end - start):
                         ply_i = int(pl_slice[i])
@@ -644,15 +661,10 @@ def run_player_experiment(
                                 else:
                                     hit_counts["ply_31_plus"] += 1
                         if not use_tree:
-                            p_row = probs_batch[i]
-                            top3_i = torch.topk(p_row, k=3).indices
-                            lbl_i = int(data["labels"][start + i])
-                            p_raw = float(p_row[lbl_i].item())
-                            p_act = max(PROBABILITY_FLOOR, p_raw)
-                            nll_i = -math.log(p_act)
-                            nll_exact_i = -math.log(max(1e-12, p_raw))
-                            t1_i = int(top3_i[0].item() == lbl_i)
-                            t3_i = int((top3_i == lbl_i).any().item())
+                            t1_i = int(t1_cpu[i])
+                            t3_i = int(t3_cpu[i])
+                            nll_i = float(nll_cpu[i])
+                            nll_exact_i = float(nll_exact_cpu[i])
 
                             def _add(bucket: PhaseBucket, t1=t1_i, t3=t3_i, nll=nll_i, nllx=nll_exact_i) -> None:
                                 bucket.positions += 1
@@ -881,6 +893,10 @@ def run_player_experiment(
     lora_res, lora_book_res, _ = eval_dataset_with_fn(
         test_data, lora_fn, with_opening_tree=True, batch_size=lora_bs
     )
+    assert stock_res["ply_31_plus"]["top1"] == stock_book_res["ply_31_plus"]["top1"], "Zero-hit ply_31_plus mismatch (stock)"
+    assert abs(stock_res["ply_31_plus"]["nll"] - stock_book_res["ply_31_plus"]["nll"]) < 1e-6, "Zero-hit ply_31_plus NLL mismatch (stock)"
+    assert lora_res["ply_31_plus"]["top1"] == lora_book_res["ply_31_plus"]["top1"], "Zero-hit ply_31_plus mismatch (lora)"
+    assert abs(lora_res["ply_31_plus"]["nll"] - lora_book_res["ply_31_plus"]["nll"]) < 1e-6, "Zero-hit ply_31_plus NLL mismatch (lora)"
     print(
         f"[{model_alias} | {username}] LoRA r=8 ({lora_sec:.1f}s, {trainable_params:,} params): "
         f"Op={lora_res['opening']['top1']*100:.1f}%/{lora_res['opening']['perplexity']:.2f} "
