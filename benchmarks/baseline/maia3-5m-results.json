@@ -1,0 +1,299 @@
+{
+  "generatedAt": "2026-12-18",
+  "engine": "Maia-3 (5m ONNX) + Personal Opening Tree + Style Nudge + Stockfish 19 Lite",
+  "methodology": {
+    "split": "chronological 80% train / 20% test (anchored splitNowMs to latest train game)",
+    "maxGamesPerPlayer": 1000,
+    "deterministicEval": true,
+    "openingPhasePlies": "1-20",
+    "middlegamePhasePlies": "21+",
+    "eloScale": "Maia-3 Lichess Elo scale (600-2600), Chess.com ratings converted via piecewise table",
+    "stockfishEvalDepth": 10,
+    "stockfishCalibrationDepth": 8,
+    "stockfishSamplePerPlayer": 150,
+    "command": "pnpm bench"
+  },
+  "baselineBeforeFix": {
+    "date": "2026-12-18",
+    "useStockfish": false,
+    "notes": "MAX_OPENING_PLY=20, BAYESIAN_ALPHA=5, MIN_TREE_WEIGHT=1.0, style nudge +-25% on all forward moves including opening hits",
+    "players": [
+      {
+        "label": "anonthedev (Chess.com)",
+        "platform": "chesscom",
+        "username": "anonthedev",
+        "targetElo": 903,
+        "trainGames": 241,
+        "testGames": 61,
+        "stockMaia": {
+          "opening": { "positions": 604, "top1": 0.522, "top3": 0.768, "perplexity": 4.92 },
+          "middlegame": { "positions": 1054, "top1": 0.523, "top3": 0.795, "perplexity": 4.68 },
+          "overall": { "positions": 1658, "top1": 0.522, "top3": 0.785, "perplexity": 4.76 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 604, "top1": 0.523, "top3": 0.783, "perplexity": 4.91 },
+          "middlegame": { "positions": 1054, "top1": 0.525, "top3": 0.79, "perplexity": 4.73 },
+          "overall": { "positions": 1658, "top1": 0.524, "top3": 0.788, "perplexity": 4.8 }
+        }
+      },
+      {
+        "label": "thibault (Lichess)",
+        "platform": "lichess",
+        "username": "thibault",
+        "targetElo": 1731,
+        "trainGames": 800,
+        "testGames": 200,
+        "stockMaia": {
+          "opening": { "positions": 1989, "top1": 0.588, "top3": 0.873, "perplexity": 3.41 },
+          "middlegame": { "positions": 4839, "top1": 0.584, "top3": 0.851, "perplexity": 3.42 },
+          "overall": { "positions": 6828, "top1": 0.585, "top3": 0.857, "perplexity": 3.42 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1989, "top1": 0.666, "top3": 0.888, "perplexity": 2.82 },
+          "middlegame": { "positions": 4839, "top1": 0.58, "top3": 0.851, "perplexity": 3.46 },
+          "overall": { "positions": 6828, "top1": 0.605, "top3": 0.862, "perplexity": 3.26 }
+        }
+      },
+      {
+        "label": "EricRosen (Lichess)",
+        "platform": "lichess",
+        "username": "EricRosen",
+        "targetElo": 2571,
+        "trainGames": 800,
+        "testGames": 200,
+        "stockMaia": {
+          "opening": { "positions": 1998, "top1": 0.567, "top3": 0.881, "perplexity": 3.44 },
+          "middlegame": { "positions": 5337, "top1": 0.6, "top3": 0.86, "perplexity": 3.36 },
+          "overall": { "positions": 7335, "top1": 0.591, "top3": 0.866, "perplexity": 3.38 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1998, "top1": 0.683, "top3": 0.92, "perplexity": 2.5 },
+          "middlegame": { "positions": 5337, "top1": 0.597, "top3": 0.859, "perplexity": 3.39 },
+          "overall": { "positions": 7335, "top1": 0.621, "top3": 0.876, "perplexity": 3.12 }
+        }
+      },
+      {
+        "label": "GothamChess (Chess.com)",
+        "platform": "chesscom",
+        "username": "GothamChess",
+        "targetElo": 2600,
+        "trainGames": 800,
+        "testGames": 200,
+        "stockMaia": {
+          "opening": { "positions": 1992, "top1": 0.516, "top3": 0.809, "perplexity": 4.5 },
+          "middlegame": { "positions": 6112, "top1": 0.576, "top3": 0.855, "perplexity": 3.53 },
+          "overall": { "positions": 8104, "top1": 0.561, "top3": 0.844, "perplexity": 3.74 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1992, "top1": 0.628, "top3": 0.871, "perplexity": 3.17 },
+          "middlegame": { "positions": 6112, "top1": 0.573, "top3": 0.853, "perplexity": 3.56 },
+          "overall": { "positions": 8104, "top1": 0.587, "top3": 0.857, "perplexity": 3.46 }
+        }
+      },
+      {
+        "label": "Hikaru (Chess.com)",
+        "platform": "chesscom",
+        "username": "Hikaru",
+        "targetElo": 2600,
+        "trainGames": 800,
+        "testGames": 200,
+        "stockMaia": {
+          "opening": { "positions": 1999, "top1": 0.565, "top3": 0.843, "perplexity": 3.63 },
+          "middlegame": { "positions": 6952, "top1": 0.569, "top3": 0.841, "perplexity": 3.65 },
+          "overall": { "positions": 8951, "top1": 0.568, "top3": 0.842, "perplexity": 3.65 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1999, "top1": 0.607, "top3": 0.867, "perplexity": 3.01 },
+          "middlegame": { "positions": 6952, "top1": 0.566, "top3": 0.838, "perplexity": 3.69 },
+          "overall": { "positions": 8951, "top1": 0.575, "top3": 0.844, "perplexity": 3.53 }
+        }
+      }
+    ],
+    "aggregate": {
+      "stockMaia": {
+        "opening": { "positions": 8582, "top1": 0.551, "top3": 0.835, "perplexity": 3.98 },
+        "middlegame": { "positions": 24294, "top1": 0.57, "top3": 0.84, "perplexity": 3.72 },
+        "overall": { "positions": 32876, "top1": 0.565, "top3": 0.839, "perplexity": 3.79 }
+      },
+      "openingStyle": {
+        "opening": { "positions": 8582, "top1": 0.621, "top3": 0.866, "perplexity": 3.28 },
+        "middlegame": { "positions": 24294, "top1": 0.568, "top3": 0.838, "perplexity": 3.77 },
+        "overall": { "positions": 32876, "top1": 0.582, "top3": 0.845, "perplexity": 3.63 }
+      }
+    }
+  },
+  "baselineAfterFix": {
+    "date": "2026-12-18",
+    "useStockfish": true,
+    "notes": "MAX_OPENING_PLY=30, MIN_TREE_WEIGHT=0.25, Elo-adaptive BAYESIAN_ALPHA (4.5->2.0), sharp style nudge +-8% skipped on opening hits, calibrated Stockfish wpLoss guardrail",
+    "players": [
+      {
+        "label": "anonthedev (Chess.com)",
+        "platform": "chesscom",
+        "username": "anonthedev",
+        "targetElo": 903,
+        "trainGames": 241,
+        "testGames": 61,
+        "measuredBlunderRate": 0.15,
+        "stockMaia": {
+          "opening": { "positions": 604, "top1": 0.522, "top3": 0.768, "perplexity": 4.92 },
+          "middlegame": { "positions": 1054, "top1": 0.523, "top3": 0.795, "perplexity": 4.68 },
+          "overall": { "positions": 1658, "top1": 0.522, "top3": 0.785, "perplexity": 4.76 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 604, "top1": 0.525, "top3": 0.78, "perplexity": 4.88 },
+          "middlegame": { "positions": 1054, "top1": 0.524, "top3": 0.796, "perplexity": 4.68 },
+          "overall": { "positions": 1658, "top1": 0.524, "top3": 0.79, "perplexity": 4.75 }
+        },
+        "fullEloTwin": {
+          "opening": { "positions": 604, "top1": 0.525, "top3": 0.78, "perplexity": 4.88 },
+          "middlegame": { "positions": 1054, "top1": 0.524, "top3": 0.796, "perplexity": 4.68 },
+          "overall": { "positions": 1658, "top1": 0.524, "top3": 0.79, "perplexity": 4.75 }
+        },
+        "sfSample": {
+          "stockMaia": { "positions": 150, "top1": 0.507, "top3": 0.827, "perplexity": 4.59 },
+          "openingStyle": { "positions": 150, "top1": 0.507, "top3": 0.827, "perplexity": 4.59 },
+          "fullEloTwin": { "positions": 150, "top1": 0.507, "top3": 0.827, "perplexity": 4.57 }
+        }
+      },
+      {
+        "label": "thibault (Lichess)",
+        "platform": "lichess",
+        "username": "thibault",
+        "targetElo": 1731,
+        "trainGames": 800,
+        "testGames": 200,
+        "measuredBlunderRate": 0.03,
+        "stockMaia": {
+          "opening": { "positions": 1989, "top1": 0.588, "top3": 0.873, "perplexity": 3.41 },
+          "middlegame": { "positions": 4839, "top1": 0.584, "top3": 0.851, "perplexity": 3.42 },
+          "overall": { "positions": 6828, "top1": 0.585, "top3": 0.857, "perplexity": 3.42 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1989, "top1": 0.668, "top3": 0.889, "perplexity": 2.8 },
+          "middlegame": { "positions": 4839, "top1": 0.584, "top3": 0.851, "perplexity": 3.42 },
+          "overall": { "positions": 6828, "top1": 0.608, "top3": 0.862, "perplexity": 3.23 }
+        },
+        "fullEloTwin": {
+          "opening": { "positions": 1989, "top1": 0.668, "top3": 0.889, "perplexity": 2.8 },
+          "middlegame": { "positions": 4839, "top1": 0.583, "top3": 0.851, "perplexity": 3.42 },
+          "overall": { "positions": 6828, "top1": 0.608, "top3": 0.862, "perplexity": 3.23 }
+        },
+        "sfSample": {
+          "stockMaia": { "positions": 150, "top1": 0.613, "top3": 0.833, "perplexity": 3.22 },
+          "openingStyle": { "positions": 150, "top1": 0.613, "top3": 0.833, "perplexity": 3.22 },
+          "fullEloTwin": { "positions": 150, "top1": 0.607, "top3": 0.827, "perplexity": 3.25 }
+        }
+      },
+      {
+        "label": "EricRosen (Lichess)",
+        "platform": "lichess",
+        "username": "EricRosen",
+        "targetElo": 2571,
+        "trainGames": 800,
+        "testGames": 200,
+        "measuredBlunderRate": 0.05,
+        "stockMaia": {
+          "opening": { "positions": 1998, "top1": 0.567, "top3": 0.881, "perplexity": 3.44 },
+          "middlegame": { "positions": 5337, "top1": 0.6, "top3": 0.86, "perplexity": 3.36 },
+          "overall": { "positions": 7335, "top1": 0.591, "top3": 0.866, "perplexity": 3.38 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1998, "top1": 0.702, "top3": 0.924, "perplexity": 2.38 },
+          "middlegame": { "positions": 5337, "top1": 0.601, "top3": 0.86, "perplexity": 3.35 },
+          "overall": { "positions": 7335, "top1": 0.628, "top3": 0.878, "perplexity": 3.05 }
+        },
+        "fullEloTwin": {
+          "opening": { "positions": 1998, "top1": 0.702, "top3": 0.924, "perplexity": 2.38 },
+          "middlegame": { "positions": 5337, "top1": 0.601, "top3": 0.86, "perplexity": 3.35 },
+          "overall": { "positions": 7335, "top1": 0.628, "top3": 0.878, "perplexity": 3.05 }
+        },
+        "sfSample": {
+          "stockMaia": { "positions": 150, "top1": 0.58, "top3": 0.86, "perplexity": 3.39 },
+          "openingStyle": { "positions": 150, "top1": 0.58, "top3": 0.86, "perplexity": 3.39 },
+          "fullEloTwin": { "positions": 150, "top1": 0.587, "top3": 0.867, "perplexity": 3.19 }
+        }
+      },
+      {
+        "label": "GothamChess (Chess.com)",
+        "platform": "chesscom",
+        "username": "GothamChess",
+        "targetElo": 2600,
+        "trainGames": 800,
+        "testGames": 200,
+        "measuredBlunderRate": 0.03,
+        "stockMaia": {
+          "opening": { "positions": 1992, "top1": 0.516, "top3": 0.809, "perplexity": 4.5 },
+          "middlegame": { "positions": 6112, "top1": 0.576, "top3": 0.855, "perplexity": 3.53 },
+          "overall": { "positions": 8104, "top1": 0.561, "top3": 0.844, "perplexity": 3.74 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1992, "top1": 0.643, "top3": 0.88, "perplexity": 3.04 },
+          "middlegame": { "positions": 6112, "top1": 0.576, "top3": 0.855, "perplexity": 3.53 },
+          "overall": { "positions": 8104, "top1": 0.592, "top3": 0.861, "perplexity": 3.4 }
+        },
+        "fullEloTwin": {
+          "opening": { "positions": 1992, "top1": 0.643, "top3": 0.88, "perplexity": 3.04 },
+          "middlegame": { "positions": 6112, "top1": 0.576, "top3": 0.855, "perplexity": 3.52 },
+          "overall": { "positions": 8104, "top1": 0.592, "top3": 0.861, "perplexity": 3.4 }
+        },
+        "sfSample": {
+          "stockMaia": { "positions": 150, "top1": 0.527, "top3": 0.84, "perplexity": 4.17 },
+          "openingStyle": { "positions": 150, "top1": 0.527, "top3": 0.84, "perplexity": 4.17 },
+          "fullEloTwin": { "positions": 150, "top1": 0.527, "top3": 0.827, "perplexity": 4.05 }
+        }
+      },
+      {
+        "label": "Hikaru (Chess.com)",
+        "platform": "chesscom",
+        "username": "Hikaru",
+        "targetElo": 2600,
+        "trainGames": 800,
+        "testGames": 200,
+        "measuredBlunderRate": 0.0,
+        "stockMaia": {
+          "opening": { "positions": 1999, "top1": 0.565, "top3": 0.843, "perplexity": 3.63 },
+          "middlegame": { "positions": 6952, "top1": 0.569, "top3": 0.841, "perplexity": 3.65 },
+          "overall": { "positions": 8951, "top1": 0.568, "top3": 0.842, "perplexity": 3.65 }
+        },
+        "openingStyle": {
+          "opening": { "positions": 1999, "top1": 0.621, "top3": 0.87, "perplexity": 2.93 },
+          "middlegame": { "positions": 6952, "top1": 0.569, "top3": 0.842, "perplexity": 3.65 },
+          "overall": { "positions": 8951, "top1": 0.581, "top3": 0.848, "perplexity": 3.47 }
+        },
+        "fullEloTwin": {
+          "opening": { "positions": 1999, "top1": 0.621, "top3": 0.87, "perplexity": 2.93 },
+          "middlegame": { "positions": 6952, "top1": 0.57, "top3": 0.842, "perplexity": 3.64 },
+          "overall": { "positions": 8951, "top1": 0.581, "top3": 0.848, "perplexity": 3.47 }
+        },
+        "sfSample": {
+          "stockMaia": { "positions": 150, "top1": 0.607, "top3": 0.82, "perplexity": 3.32 },
+          "openingStyle": { "positions": 150, "top1": 0.607, "top3": 0.82, "perplexity": 3.31 },
+          "fullEloTwin": { "positions": 150, "top1": 0.633, "top3": 0.84, "perplexity": 3.17 }
+        }
+      }
+    ],
+    "aggregate": {
+      "stockMaia": {
+        "opening": { "positions": 8582, "top1": 0.551, "top3": 0.835, "perplexity": 3.98 },
+        "middlegame": { "positions": 24294, "top1": 0.57, "top3": 0.84, "perplexity": 3.72 },
+        "overall": { "positions": 32876, "top1": 0.565, "top3": 0.839, "perplexity": 3.79 }
+      },
+      "openingStyle": {
+        "opening": { "positions": 8582, "top1": 0.632, "top3": 0.869, "perplexity": 3.21 },
+        "middlegame": { "positions": 24294, "top1": 0.571, "top3": 0.841, "perplexity": 3.72 },
+        "overall": { "positions": 32876, "top1": 0.587, "top3": 0.848, "perplexity": 3.58 }
+      },
+      "fullEloTwin": {
+        "opening": { "positions": 8582, "top1": 0.632, "top3": 0.869, "perplexity": 3.21 },
+        "middlegame": { "positions": 24294, "top1": 0.571, "top3": 0.841, "perplexity": 3.72 },
+        "overall": { "positions": 32876, "top1": 0.587, "top3": 0.848, "perplexity": 3.58 }
+      },
+      "sfSample": {
+        "stockMaia": { "positions": 750, "top1": 0.567, "top3": 0.836, "perplexity": 3.74 },
+        "openingStyle": { "positions": 750, "top1": 0.567, "top3": 0.836, "perplexity": 3.74 },
+        "fullEloTwin": { "positions": 750, "top1": 0.572, "top3": 0.837, "perplexity": 3.65 }
+      }
+    }
+  }
+}

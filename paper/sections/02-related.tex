@@ -1,0 +1,34 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Human move prediction in chess.}
+Maia trained one residual network per rating band on Lichess games and showed that these networks match human moves more often than chess engines of similar strength~\citep{mcilroyyoung2020maia}.
+Maia-2 replaced the per-band networks with a single network that takes the ratings of both players as input~\citep{tang2024maia2}.
+Maia-3 uses the Chessformer architecture, a transformer over the 64 squares of the board with a move head that scores pairs of origin and destination squares~\citep{monroe2026chessformer}.
+Allie models human play with a transformer trained on game sequences and adds a small amount of search~\citep{zhang2025allie}.
+\citet{jacob2022kl} regularize search toward a human imitation policy with a KL penalty, which keeps play close to human choices while gaining strength.
+Our training objective uses the same kind of penalty, applied to the frozen population model instead of a search policy.
+All of these models condition on rating.
+None of them is fit to an individual player.
+
+\paragraph{Models of individual players.}
+\citet{mcilroyyoung2021stylometry} learn embeddings of short sets of games and use them to identify a player among thousands of candidates.
+\citet{mcilroyyoung2022individual} fine-tune Maia on one player's games.
+The fine-tuned models predict that player's moves better than any rating-band model, and the gain grows with the number of games available.
+Maia4All targets the low-data case~\citep{tang2025maia4all}.
+It enriches Maia-2 with player embeddings learned on a large population, initializes a new player's embedding from prototypes of similar players, and then fits that embedding on the new player's games.
+It reports gains from about $20$ games.
+We use its released 110-player unseen cohort and its evaluation protocol.
+The difference in our method is the object fit per player.
+We train a low-rank update to the network weights, and we keep a 128-dimensional rating embedding on the same backbone as a control.
+
+\paragraph{Parameter-efficient adaptation.}
+Adapters~\citep{houlsby2019adapters} and LoRA~\citep{hu2022lora} adapt a frozen network by training a small number of added parameters.
+LoRA adds a low-rank update $BA$ to selected weight matrices, and the update is stored separately from the backbone.
+This suits per-user models: one backbone serves every user, and each user is a small file.
+Prior chess personalization fine-tuned the full network~\citep{mcilroyyoung2022individual} or fit an embedding~\citep{tang2025maia4all}.
+We are not aware of earlier work that fits per-player LoRA adapters to a human chess model.
+
+\paragraph{Models of named people.}
+A model that imitates a specific person raises questions about consent and misuse~\citep{mcilroyyoung2022mimetic}.
+We return to these questions in Section~\ref{sec:limitations}.

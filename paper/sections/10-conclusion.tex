@@ -1,0 +1,12 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Freezing Maia-3 and training a rank-8 LoRA adapter per player is a simple, effective way to model individual chess players.
+On Maia4All's $110$-player unseen cohort, the adapter raises Maia-3 \texttt{79m} top-1 accuracy from $54.07\%$ to $58.17\%$ and reduces perplexity from $4.080$ to $3.514$, improving all $110$ players and adding $+2.55$ points even past move $15$ where no opening book applies.
+A $128$-dimensional player embedding on the same backbone gains only $0.72$ points.
+The adapted \texttt{79m} system exceeds the released Maia4All prototype already at $800$ training positions, and adapted \texttt{23m} ($430$\,KB in fp16) already beats stock \texttt{79m} by $3.53$ points.
+
+A same-backbone control on Maia-2 clarifies where the gains come from: LoRA beats Maia4All-Prototype at $100{,}000$ positions ($55.32\%$ vs.\ $54.43\%$), while Maia4All's prototype prior remains stronger on Maia-2 at $800$ to $8{,}000$ positions.
+Combining the stronger Maia-3 backbone with LoRA delivers strong personalization across the entire history range.
+On complete games where plies $1$--$10$ are intact, \tbd{insert one-sentence summary of the 55-player full-game opening-book result once the Modal run finishes}.
+Together, a few hundred kilobytes of LoRA weights and a lightweight opening tree cover both a player's early repertoire and their middlegame and endgame style.

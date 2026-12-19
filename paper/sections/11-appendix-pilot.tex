@@ -1,0 +1,33 @@
+\appendix
+\section{Five-player full-game pilot}
+\label{app:pilot}
+
+Before collecting the stratified $55$-player full-game cohort in Section~\ref{sec:fullgame}, we ran a five-player full-game pilot on five named accounts spanning $903$ to $2600$ on the Maia-3 Lichess scale (\texttt{anonthedev}, \texttt{thibault}, \texttt{EricRosen}, \texttt{GothamChess}, and \texttt{Hikaru}; $3{,}441$ training games, $861$ test games, $32{,}876$ held-out test moves under the same chronological $80/20$ split).
+Because three of the five accounts are near $2600$ and one is the author's own account, these numbers serve only as a pilot and are excluded from the main $55$-player cohort.
+Table~\ref{tab:pilot-5p} summarizes the macro-averaged results.
+
+\begin{table}[h]
+  \centering
+  \caption{Five-player full-game pilot ($32{,}876$ test moves, plies $1$--$10$ intact). Cells show macro-averaged top-1 accuracy / perplexity.}
+  \label{tab:pilot-5p}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Model and method & Opening (plies $1$--$20$) & Middlegame (ply $\ge 21$) & Overall \\
+    \midrule
+    Stock Maia-3 \texttt{23m}      & $0.5634 / 3.83$ & $0.5884 / 3.47$ & $0.5821 / 3.56$ \\
+    \texttt{23m} + Book            & $0.6400 / 3.11$ & $0.5890 / 3.46$ & $0.6025 / 3.37$ \\
+    \texttt{23m} PersonalEmb       & $0.5642 / 3.77$ & $0.5913 / 3.44$ & $0.5843 / 3.52$ \\
+    \texttt{23m} PersonalEmb + Book& $0.6430 / 3.10$ & $0.5920 / 3.44$ & $0.6056 / 3.35$ \\
+    \texttt{23m} LoRA $r=8$        & $0.5963 / 3.39$ & $0.5935 / 3.38$ & $0.5946 / 3.38$ \\
+    \texttt{23m} LoRA $r=8$ + Book & $0.6467 / 3.01$ & $0.5944 / 3.38$ & $0.6082 / 3.27$ \\
+    \midrule
+    Stock Maia-3 \texttt{79m}      & $0.5643 / 3.77$ & $0.5951 / 3.36$ & $0.5870 / 3.47$ \\
+    \texttt{79m} + Book            & $0.6416 / 3.07$ & $0.5968 / 3.36$ & $0.6084 / 3.29$ \\
+    \texttt{79m} PersonalEmb       & $0.5683 / 3.74$ & $0.5971 / 3.34$ & $0.5895 / 3.44$ \\
+    \texttt{79m} PersonalEmb + Book& $0.6455 / 3.06$ & $0.5980 / 3.34$ & $0.6105 / 3.26$ \\
+    \texttt{79m} LoRA $r=8$        & $0.5956 / 3.33$ & $0.6030 / 3.26$ & $0.6016 / 3.27$ \\
+    \texttt{79m} LoRA $r=8$ + Book & $\mathbf{0.6545 / 2.97}$ & $\mathbf{0.6040 / 3.26}$ & $\mathbf{0.6173 / 3.18}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

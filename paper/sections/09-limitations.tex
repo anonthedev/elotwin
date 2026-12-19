@@ -1,0 +1,25 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Move matching versus played games.}
+All experiments in this paper measure single-move prediction on recorded human games: top-1 accuracy, top-3 accuracy, and perplexity.
+Higher move-matching accuracy does not by itself prove that an adapted model plays with the same rating, blunder distribution, or endgame conversion rate as the player in full self-play or human-versus-twin games.
+Measuring played strength and stylistic fidelity in full games remains future work.
+
+\paragraph{Time controls, platforms, and population shift.}
+Both the Maia4All cohort and our $55$-player full-game cohort consist of Lichess blitz games.
+Bullet, rapid, classical, and over-the-board play have different time pressures and opening preparation, and Chess.com ratings differ in scale from Lichess ratings.
+In addition, chronological splits treat a player's style as stationary across the split boundary; players who change opening repertoires or gain several hundred rating points during the history window will be harder to predict.
+
+\paragraph{Single-position encoding on Maia4All.}
+Because the released Maia4All dataset stores individual FENs without prior moves, Maia-3 receives eight copies of the current board on that benchmark rather than a true $8$-ply move history.
+Our full-game cohort removes this mismatch by keeping complete games.
+
+\paragraph{Per-player training cost and serving.}
+Unlike an in-context or prototype-initialized embedding that requires only a small forward-backward fit over a $128$-dimensional vector, LoRA requires gradient updates through the transformer backbone for each player.
+While $12$ to $96$ seconds on an L40S is inexpensive for offline or on-demand personalization, it still requires server-side GPU compute and adapter storage rather than pure client-side inference.
+
+\paragraph{Consent and mimetic misuse.}
+As \citet{mcilroyyoung2022mimetic} note, a model trained to imitate a named person raises concerns around consent, competitive preparation against unwilling players, and impersonation.
+All benchmark games in this study come from public Lichess archives, and the $55$-player full-game cohort is reported in aggregate rather than as targeting tools for named individuals.
+Production deployment of per-player adapters should distinguish between a user cloning their own account and training adapters on third parties without consent.

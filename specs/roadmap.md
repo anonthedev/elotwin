@@ -1,0 +1,34 @@
+# Roadmap
+
+- [ ] **01 Data ingestion** — `specs/features/01-data-ingestion/`
+  - Fetches public standard chess games from Lichess, Chess.com, or both over the last 24 months (expanding to all-time games when fewer than 100 qualify in the last 24 months) via a server proxy.
+  - Streams an initial batch of up to 200 qualifying games (prioritizing Chess.com when both accounts are provided) and continues up to 2,500 combined games newest-first.
+  - Filters out variants, `ultrabullet`, `correspondence`/`daily`, and games under 10 plies, expanding from rated live games to casual and `bullet` when fewer than 200 qualify, and rejecting profiles with fewer than 100 combined games.
+  - Shows a barebones lookup form on `/` with progress, warnings on partial dual-account failures, platform errors, and a development-only normalized game preview.
+- [ ] **02 Persona engine** — `specs/features/02-persona-engine/`
+  - Builds a player twin in browser Web Workers from loaded games using a Lichess-scaled target Elo, 20-ply recency-decayed opening tree, style profile, simulated clock profile, and background Stockfish blunder-rate calibration.
+  - Selects moves by blending opening tree counts with Maia-3 (`5m` default or `23m`), applying `±25%` style nudging, session anti-repeat decay, a calibrated Stockfish soft filter, endgame takeover, and user-adjustable temperature sampling.
+  - Exposes a barebones engine harness on `/` with twin summary, model and temperature controls, position lookup, simulated think delay (`1000–4000ms`), and top candidate probabilities.
+  - Blocks move generation with an error if Maia-3 fails to load, and continues without the guardrail with a warning if Stockfish fails to load.
+- [ ] **03 Playable board** — `specs/features/03-playable-board/`
+  - Lets users launch `/play?chesscom=<u1>&lichess=<u2>` from `/` (or load directly from that URL, redirecting `/play` with no usernames back to `/`), pick **Play as** (`White`, `Black`, `Random`) and a timed clock (`3+2`, `5+0`, `10+0`, `15+10`, `30+0`), and click **Start game**.
+  - Renders an interactive `chessground` board with legal move highlights, pawn promotion picker, synthesized move/capture/check/castle/promotion/end sounds, **Flip board**, **Resign**, **New game**, **Copy PGN**, and clickable SAN move history (no takebacks).
+  - Drives the twin's moves with optional **Simulate think time**, live countdown clocks, always-visible twin summary + top candidate probabilities, and standard game-over detection with **Rematch** and **Switch sides**.
+- [x] **04 Accuracy benchmark** — `specs/features/04-accuracy-benchmark/`
+  - Evaluates **Stock Maia-3**, **EloTwin (Opening + Style)**, and **Full EloTwin** (with Stockfish `wpLoss` guardrail) on a strict chronological 80/20 train/test split per player.
+  - Reports Top-1 accuracy, Top-3 accuracy, perplexity, and deltas split by Opening (plies 1–20), Move 11+ (plies 21+), and Overall across a default multi-Elo roster or any CLI-specified username.
+  - Caches fetched player games locally so repeated tuning sweeps run in seconds without re-hitting upstream APIs.
+- [ ] **05 Product UI and play polish** — `specs/features/05-product-ui-and-play-polish/`
+  - Upgrades `/` and `/play` to shadcn/ui components following system light/dark mode, sending submitted usernames directly to `/play` and hiding the inline dev harness in production.
+  - Adds **Featured twins** (`Hikaru`, `GothamChess`, `EricRosen`, `thibault`) and a `localStorage`-backed **Recent twins** list (up to 6 entries) on `/`.
+  - Auto-defaults new users to Maia-3 `23m` when WebGPU is available (`5m` on WASM-only) while respecting manual model choices.
+  - Displays live captured pieces and material advantage beside clocks on `/play` and adds a persistent **Hide probabilities** / **Show probabilities** toggle.
+- [ ] **06 Persistent caching and delta sync** — `specs/features/06-persistent-caching-and-delta-sync/`
+  - Persists twin metadata in Supabase Postgres (`twins`) and gzipped opening trees in Supabase Storage (`opening-trees`), serving cached twins immediately while falling back cleanly to live streaming when unconfigured. Twin profiles are saved on the server, `POST /api/twins` is closed, and lookup routes are rate-limited.
+  - Runs serve-first stale-while-revalidate background delta sync after a 24-hour cooldown and prunes non-featured twins inactive for more than 20 days via a `CRON_SECRET`-protected daily cron.
+  - Pre-seeds a 50-player Featured twins directory with search, **Platform**, and **Rating tier** filters plus **Show all** expansion on `/`.
+- [ ] **07 Post-game review and opening prep** — `specs/features/07-post-game-review-and-opening-prep/`
+  - Adds on-demand in-browser Stockfish `depth 12` post-game review on `/play` with White/Black accuracy %, `Book`/`Best`/`Good`/`Inaccuracy`/`Mistake`/`Blunder` tags, vertical eval bar, clickable eval graph, and best-move arrows.
+  - Adds a dedicated `/prep?chesscom=<u1>&lichess=<u2>` route reachable from `/` and `/play` with an interactive Repertoire Explorer (twin opening-tree frequencies, top-3 weighted arrows, and bundled ECO opening names).
+  - Adds a **Book drill** mode on `/prep` with `Weighted` and `Mainline` twin replies up to ply 20 and live Stockfish move feedback.
+  - Supports **Play from here** handoff from `/prep` to `/play?chesscom=...&lichess=...&moves=<uci-csv>` with pre-loaded setup and **Reset to start**.

@@ -1,0 +1,39 @@
+\section{Opening book on full games}
+\label{sec:fullgame}
+
+On the Maia4All cohort, adding the opening book on top of LoRA moved overall top-1 accuracy by only $0.04$ points.
+That result is an artifact of the dataset: Maia4All removes plies $1$ through $10$ from every game, which removes the positions where players repeat an opening repertoire most often.
+To measure the interaction between LoRA and an explicit opening book on complete games, we evaluate the same six systems on our $55$-player full-game cohort (Section~\ref{sec:protocol-fullgame}), where every game starts from the initial position and Maia-3 receives its true $8$-ply board history.
+
+Table~\ref{tab:fullgame-55} reports macro-averaged accuracy and perplexity across phases, separating plies $1$--$10$ (absent from Maia4All), plies $11$--$20$, plies $21$--$30$, and ply $31$ and later.
+
+\begin{table}[t]
+  \centering
+  \caption{Full-game benchmark on $55$ Lichess blitz players ($5$ per Maia4All Elo bin, \tbd{N} test positions). Cells show macro-averaged top-1 accuracy / perplexity. Plies $1$--$10$ are intact.}
+  \label{tab:fullgame-55}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    Model and method & Ply $1$--$10$ & Ply $11$--$20$ & Opening ($1$--$20$) & Ply $21$--$30$ & Ply $\ge 31$ & Overall \\
+    \midrule
+    Stock Maia-3 \texttt{23m}      & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{23m} + Book            & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{23m} PersonalEmb       & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{23m} PersonalEmb + Book& \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{23m} LoRA $r=8$        & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{23m} LoRA $r=8$ + Book & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \midrule
+    Stock Maia-3 \texttt{79m}      & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{79m} + Book            & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{79m} PersonalEmb       & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{79m} PersonalEmb + Book& \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{79m} LoRA $r=8$        & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \texttt{79m} LoRA $r=8$ + Book & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} & \tbd{---} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\tbd{Summarize 55-player full-game findings once Modal run completes: book hit rates on plies 1--10 vs 11--20 vs 21--30, LoRA+Book vs LoRA paired bootstrap CI and win rate on Opening 1--20 / Ply 1--10 / Overall, LoRA vs Stock on Ply 31+, and Elo-band behavior (Skilled / Advanced / Master).}
+
+The earlier five-player full-game pilot (Appendix~\ref{app:pilot}), which included three titled or near-$2600$ accounts, showed the same division of labor: on \texttt{79m}, LoRA raised middlegame accuracy while the book raised opening accuracy on top of LoRA from $59.56\%$ to $65.45\%$.
+The $55$-player stratified study above confirms whether that pattern holds across the full rating distribution.

@@ -1,0 +1,800 @@
+{
+  "generatedAt": "2026-12-18",
+  "model": "79m",
+  "gpu": "Modal NVIDIA L40S (parallel fan-out)",
+  "elapsedWallSeconds": 305.1,
+  "players": [
+    {
+      "model": "79m",
+      "label": "anonthedev (Chess.com)",
+      "targetElo": 903,
+      "trainGames": 241,
+      "testGames": 61,
+      "fitPositions": 7769,
+      "valPositions": 783,
+      "testPositions": 1658,
+      "loraTrainableParams": 436992,
+      "embTrainSeconds": 25.9,
+      "loraTrainSeconds": 33.2,
+      "totalSeconds": 69.1,
+      "stock": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5149,
+          "top3": 0.7848,
+          "perplexity": 4.808
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5285,
+          "top3": 0.7951,
+          "perplexity": 4.486
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5235,
+          "top3": 0.7913,
+          "perplexity": 4.601
+        }
+      },
+      "stockPlusBook": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5182,
+          "top3": 0.793,
+          "perplexity": 4.759
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5342,
+          "top3": 0.796,
+          "perplexity": 4.486
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5283,
+          "top3": 0.7949,
+          "perplexity": 4.583
+        }
+      },
+      "personalEmb": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5182,
+          "top3": 0.7798,
+          "perplexity": 4.811
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5285,
+          "top3": 0.7989,
+          "perplexity": 4.486
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5247,
+          "top3": 0.7919,
+          "perplexity": 4.602
+        }
+      },
+      "personalEmbPlusBook": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5215,
+          "top3": 0.7881,
+          "perplexity": 4.769
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5294,
+          "top3": 0.7932,
+          "perplexity": 4.486
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5265,
+          "top3": 0.7913,
+          "perplexity": 4.587
+        }
+      },
+      "lora": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5149,
+          "top3": 0.7765,
+          "perplexity": 4.792
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5256,
+          "top3": 0.8036,
+          "perplexity": 4.43
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5217,
+          "top3": 0.7937,
+          "perplexity": 4.558
+        }
+      },
+      "loraPlusBook": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.5166,
+          "top3": 0.7765,
+          "perplexity": 4.806
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.5266,
+          "top3": 0.7989,
+          "perplexity": 4.43
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.5229,
+          "top3": 0.7907,
+          "perplexity": 4.563
+        }
+      }
+    },
+    {
+      "model": "79m",
+      "label": "thibault (Lichess)",
+      "targetElo": 1731,
+      "trainGames": 800,
+      "testGames": 200,
+      "fitPositions": 25464,
+      "valPositions": 3007,
+      "testPositions": 6828,
+      "loraTrainableParams": 436992,
+      "embTrainSeconds": 83.0,
+      "loraTrainSeconds": 104.5,
+      "totalSeconds": 210.6,
+      "stock": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.5867,
+          "top3": 0.8738,
+          "perplexity": 3.354
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.5968,
+          "top3": 0.8667,
+          "perplexity": 3.193
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5939,
+          "top3": 0.8688,
+          "perplexity": 3.239
+        }
+      },
+      "stockPlusBook": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.6727,
+          "top3": 0.8904,
+          "perplexity": 2.754
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.5985,
+          "top3": 0.8679,
+          "perplexity": 3.193
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.6201,
+          "top3": 0.8745,
+          "perplexity": 3.058
+        }
+      },
+      "personalEmb": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.5892,
+          "top3": 0.8738,
+          "perplexity": 3.304
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.6018,
+          "top3": 0.8704,
+          "perplexity": 3.161
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5981,
+          "top3": 0.8714,
+          "perplexity": 3.202
+        }
+      },
+      "personalEmbPlusBook": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.6762,
+          "top3": 0.8874,
+          "perplexity": 2.73
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.6018,
+          "top3": 0.8708,
+          "perplexity": 3.162
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.6235,
+          "top3": 0.8757,
+          "perplexity": 3.029
+        }
+      },
+      "lora": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.6948,
+          "top3": 0.9115,
+          "perplexity": 2.525
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.6121,
+          "top3": 0.8795,
+          "perplexity": 2.999
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.6362,
+          "top3": 0.8888,
+          "perplexity": 2.852
+        }
+      },
+      "loraPlusBook": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.7074,
+          "top3": 0.914,
+          "perplexity": 2.441
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.6142,
+          "top3": 0.8812,
+          "perplexity": 2.999
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.6413,
+          "top3": 0.8907,
+          "perplexity": 2.825
+        }
+      }
+    },
+    {
+      "model": "79m",
+      "label": "EricRosen (Lichess)",
+      "targetElo": 2571,
+      "trainGames": 800,
+      "testGames": 200,
+      "fitPositions": 30800,
+      "valPositions": 2975,
+      "testPositions": 7335,
+      "loraTrainableParams": 436992,
+      "embTrainSeconds": 100.3,
+      "loraTrainSeconds": 127.7,
+      "totalSeconds": 256.5,
+      "stock": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.5921,
+          "top3": 0.8934,
+          "perplexity": 3.15
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6316,
+          "top3": 0.8806,
+          "perplexity": 2.96
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.6209,
+          "top3": 0.8841,
+          "perplexity": 3.011
+        }
+      },
+      "stockPlusBook": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.7187,
+          "top3": 0.9314,
+          "perplexity": 2.244
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6337,
+          "top3": 0.8812,
+          "perplexity": 2.957
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.6569,
+          "top3": 0.8949,
+          "perplexity": 2.743
+        }
+      },
+      "personalEmb": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.5956,
+          "top3": 0.8949,
+          "perplexity": 3.151
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6301,
+          "top3": 0.884,
+          "perplexity": 2.957
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.6207,
+          "top3": 0.887,
+          "perplexity": 3.009
+        }
+      },
+      "personalEmbPlusBook": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.7207,
+          "top3": 0.9359,
+          "perplexity": 2.227
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6318,
+          "top3": 0.884,
+          "perplexity": 2.954
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.656,
+          "top3": 0.8982,
+          "perplexity": 2.735
+        }
+      },
+      "lora": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.6036,
+          "top3": 0.9089,
+          "perplexity": 2.818
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6397,
+          "top3": 0.8846,
+          "perplexity": 2.877
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.6299,
+          "top3": 0.8912,
+          "perplexity": 2.861
+        }
+      },
+      "loraPlusBook": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.7302,
+          "top3": 0.9344,
+          "perplexity": 2.206
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.6406,
+          "top3": 0.8855,
+          "perplexity": 2.875
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.665,
+          "top3": 0.8988,
+          "perplexity": 2.675
+        }
+      }
+    },
+    {
+      "model": "79m",
+      "label": "GothamChess (Chess.com)",
+      "targetElo": 2600,
+      "trainGames": 800,
+      "testGames": 200,
+      "fitPositions": 29286,
+      "valPositions": 3246,
+      "testPositions": 8104,
+      "loraTrainableParams": 436992,
+      "embTrainSeconds": 95.7,
+      "loraTrainSeconds": 121.8,
+      "totalSeconds": 246.6,
+      "stock": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.5402,
+          "top3": 0.8233,
+          "perplexity": 4.142
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6139,
+          "top3": 0.8815,
+          "perplexity": 3.083
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.5958,
+          "top3": 0.8672,
+          "perplexity": 3.315
+        }
+      },
+      "stockPlusBook": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.6596,
+          "top3": 0.8876,
+          "perplexity": 2.85
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6134,
+          "top3": 0.8814,
+          "perplexity": 3.083
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.6248,
+          "top3": 0.8829,
+          "perplexity": 3.024
+        }
+      },
+      "personalEmb": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.5442,
+          "top3": 0.8263,
+          "perplexity": 4.1
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6132,
+          "top3": 0.8838,
+          "perplexity": 3.071
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.5962,
+          "top3": 0.8697,
+          "perplexity": 3.297
+        }
+      },
+      "personalEmbPlusBook": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.6632,
+          "top3": 0.8921,
+          "perplexity": 2.84
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6131,
+          "top3": 0.8838,
+          "perplexity": 3.071
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.6254,
+          "top3": 0.8859,
+          "perplexity": 3.013
+        }
+      },
+      "lora": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.5628,
+          "top3": 0.8439,
+          "perplexity": 3.413
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6189,
+          "top3": 0.8827,
+          "perplexity": 3.02
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.6051,
+          "top3": 0.8731,
+          "perplexity": 3.112
+        }
+      },
+      "loraPlusBook": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.6727,
+          "top3": 0.9001,
+          "perplexity": 2.75
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.6194,
+          "top3": 0.8843,
+          "perplexity": 3.02
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.6325,
+          "top3": 0.8882,
+          "perplexity": 2.951
+        }
+      }
+    },
+    {
+      "model": "79m",
+      "label": "Hikaru (Chess.com)",
+      "targetElo": 2600,
+      "trainGames": 800,
+      "testGames": 200,
+      "fitPositions": 32960,
+      "valPositions": 4040,
+      "testPositions": 8951,
+      "loraTrainableParams": 436992,
+      "embTrainSeconds": 108.1,
+      "loraTrainSeconds": 138.6,
+      "totalSeconds": 277.0,
+      "stock": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.5878,
+          "top3": 0.8599,
+          "perplexity": 3.407
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.6047,
+          "top3": 0.8746,
+          "perplexity": 3.094
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.6009,
+          "top3": 0.8713,
+          "perplexity": 3.162
+        }
+      },
+      "stockPlusBook": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.6388,
+          "top3": 0.8849,
+          "perplexity": 2.765
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.6041,
+          "top3": 0.8746,
+          "perplexity": 3.095
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.6119,
+          "top3": 0.8769,
+          "perplexity": 3.018
+        }
+      },
+      "personalEmb": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.5943,
+          "top3": 0.8614,
+          "perplexity": 3.356
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.6118,
+          "top3": 0.8805,
+          "perplexity": 3.005
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.6079,
+          "top3": 0.8762,
+          "perplexity": 3.08
+        }
+      },
+      "personalEmbPlusBook": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.6458,
+          "top3": 0.8864,
+          "perplexity": 2.722
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.6138,
+          "top3": 0.8805,
+          "perplexity": 3.006
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.6209,
+          "top3": 0.8818,
+          "perplexity": 2.94
+        }
+      },
+      "lora": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.6018,
+          "top3": 0.8674,
+          "perplexity": 3.093
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.6187,
+          "top3": 0.8835,
+          "perplexity": 2.966
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.6149,
+          "top3": 0.8799,
+          "perplexity": 2.994
+        }
+      },
+      "loraPlusBook": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.6458,
+          "top3": 0.8904,
+          "perplexity": 2.658
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.619,
+          "top3": 0.8822,
+          "perplexity": 2.967
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.625,
+          "top3": 0.884,
+          "perplexity": 2.895
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "stock": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.5643,
+        "top3": 0.847,
+        "perplexity": 3.772
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5951,
+        "top3": 0.8597,
+        "perplexity": 3.363
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.587,
+        "top3": 0.8565,
+        "perplexity": 3.466
+      }
+    },
+    "stockPlusBook": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.6416,
+        "top3": 0.8775,
+        "perplexity": 3.074
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5968,
+        "top3": 0.8602,
+        "perplexity": 3.363
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.6084,
+        "top3": 0.8648,
+        "perplexity": 3.285
+      }
+    },
+    "personalEmb": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.5683,
+        "top3": 0.8472,
+        "perplexity": 3.744
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5971,
+        "top3": 0.8635,
+        "perplexity": 3.336
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.5895,
+        "top3": 0.8592,
+        "perplexity": 3.438
+      }
+    },
+    "personalEmbPlusBook": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.6455,
+        "top3": 0.878,
+        "perplexity": 3.058
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.598,
+        "top3": 0.8625,
+        "perplexity": 3.336
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.6105,
+        "top3": 0.8666,
+        "perplexity": 3.261
+      }
+    },
+    "lora": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.5956,
+        "top3": 0.8616,
+        "perplexity": 3.328
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.603,
+        "top3": 0.8668,
+        "perplexity": 3.258
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.6016,
+        "top3": 0.8653,
+        "perplexity": 3.275
+      }
+    },
+    "loraPlusBook": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.6545,
+        "top3": 0.8831,
+        "perplexity": 2.972
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.604,
+        "top3": 0.8664,
+        "perplexity": 3.258
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.6173,
+        "top3": 0.8705,
+        "perplexity": 3.182
+      }
+    }
+  }
+}

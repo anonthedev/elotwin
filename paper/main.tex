@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+
+\newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+
+\title{A Few Hundred Kilobytes of You\\[0.4em]
+\large Per-player LoRA for human chess move prediction}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Human chess models such as Maia-3 predict the moves of a rating band.
+We personalize a frozen Maia-3 backbone with a rank-8 LoRA adapter trained on one player's own history.
+On Maia4All's official cohort of 110 unseen Lichess blitz players, Maia-3 \texttt{79m} with this adapter reaches $58.17\%$ top-1 accuracy and $3.514$ perplexity, up from $54.07\%$ and $4.080$ for the frozen model, and the adapter improves every player.
+A 128-dimensional player embedding on the same backbone reaches $54.80\%$.
+The adapted \texttt{79m} system exceeds the released Maia4All prototype, which scores $54.43\%$ and $4.058$ on the same protocol, and at $800$ training positions, about $30$ games, it already scores $54.83\%$.
+The adapter has $219{,}904$ parameters on Maia-3 \texttt{23m}, about $430$\,KB in fp16, and $436{,}992$ parameters on \texttt{79m}, about $854$\,KB.
+As a same-backbone check, rank-8 LoRA on Maia-2 reaches $55.32\%$ at $100{,}000$ positions, ahead of Maia4All's $54.43\%$, and remains behind Maia4All at $800$ to $8{,}000$ positions.
+On a separate stratified cohort of $55$ Lichess blitz players with intact opening moves, \tbd{insert one-clause full-game opening-book summary}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Online chess games record the position, the move, both players, and a rating.
+The same person produces thousands of these decisions.
+Maia trained separate networks for rating bands~\citep{mcilroyyoung2020maia}.
+Maia-2 uses one model conditioned on rating~\citep{tang2024maia2}.
+Maia-3, released in May 2026 and built on the Chessformer architecture, has the highest published human move-matching accuracy in this series~\citep{monroe2026chessformer}.
+These models predict the move of a player at a given rating.
+A model of one named player has to predict that player's move.
+
+\citet{mcilroyyoung2021stylometry} identify a player among thousands from a few dozen games.
+Fine-tuning Maia on one player's games raised accuracy after about $5{,}000$ games from that player~\citep{mcilroyyoung2022individual}.
+Maia4All enriches Maia-2 with prototypes and then fits a small individual embedding~\citep{tang2025maia4all}.
+Maia4All reports personalization from about $20$ games.
+On the released 110-player unseen cohort, Maia4All-Prototype reaches $54.43\%$ top-1 accuracy and $4.058$ perplexity with up to $100{,}000$ training positions per player.
+
+We freeze Maia-3 and train a rank-8 LoRA adapter for each player~\citep{hu2022lora}.
+The adapter sits on the token-projection, feed-forward, and move-projection layers of Maia-3.
+Training uses cross-entropy with a light KL anchor to the frozen model on that player's training moves, with a chronological validation split inside the training prefix.
+If validation loss does not beat the frozen model, we keep the frozen model.
+We also train a 128-dimensional embedding of the player's rating on the same frozen Maia-3 model.
+
+Stock Maia-3 \texttt{79m} scores $54.07\%$ top-1 and $4.080$ perplexity on this cohort.
+The 128-dimensional embedding reaches $54.80\%$ top-1.
+Rank-8 LoRA reaches $58.17\%$ top-1 and $3.514$ perplexity, which is $4.10$ points above stock Maia-3 \texttt{79m} (paired bootstrap $95\%$ CI $[+3.76, +4.46]$).
+LoRA raises top-1 accuracy and lowers perplexity for all $110$ players, and still adds $+2.55$ points on ply $31$ and later where no opening book applies.
+Maia4All-Prototype scores $54.43\%$ top-1 and $4.058$ perplexity on the same protocol.
+At $800$ training positions, about $30$ games, Maia-3 \texttt{79m} with LoRA scores $54.83\%$, and Maia-3 \texttt{23m} with LoRA scores $54.37\%$.
+The \texttt{23m} adapter has $219{,}904$ parameters and occupies about $430$\,KB in fp16; adapted \texttt{23m} ($57.61\%$) already beats stock \texttt{79m} by $3.53$ points.
+The \texttt{79m} adapter has $436{,}992$ parameters and occupies about $854$\,KB.
+
+We also train the same adapter on Maia-2, the model Maia4All uses.
+This run tests the adapter on Maia4All's backbone.
+On Maia-2, LoRA reaches $55.32\%$ top-1 at $100{,}000$ positions, while Maia4All-Prototype reaches $54.43\%$.
+LoRA on Maia-2 beats stock Maia-2 for every player.
+At $800$, $2{,}000$, and $8{,}000$ positions, Maia4All-Prototype scores higher than LoRA on Maia-2.
+The $100{,}000$-position prefix is about $3{,}900$ games in this cohort.
+Maia-3 with LoRA scores above Maia4All-Prototype at $800$ positions.
+
+This paper reports five results.
+\begin{enumerate}
+  \item We specify a per-player LoRA recipe for Maia-3, including the adapter, the training schedule, and the leakage controls.
+  \item We evaluate that recipe on Maia4All's 110-player unseen cohort with the published prefixes, rating conditioning, metrics, and macro-average.
+  \item We compare stock Maia-3, a 128-dimensional rating embedding, LoRA, and LoRA plus an opening book on the same Maia-3 weights, including history length, skill bands, and game phase.
+  \item We train LoRA on Maia-2 for the same 110 players and report the history lengths at which LoRA beats Maia4All-Prototype and at which Maia4All-Prototype scores higher, alongside a KL-regularization sweep.
+  \item We evaluate the same systems on a stratified $55$-player full-game cohort with plies $1$--$10$ intact to measure the opening book where Maia4All cannot.
+\end{enumerate}
+
+EloTwin currently plays with stock Maia-3 and an opening book.
+The experiments below measure the LoRA adapters.
+
+\input{sections/02-related}
+\input{sections/03-protocol}
+\input{sections/04-method}
+\input{sections/05-results}
+\input{sections/06-fullgame}
+\input{sections/07-ablations}
+\input{sections/08-system}
+\input{sections/09-limitations}
+\input{sections/10-conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\input{sections/11-appendix-pilot}
+
+\end{document}

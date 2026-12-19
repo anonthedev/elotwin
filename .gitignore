@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,38 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local engine and model binaries (hosted on R2 in production)
+/public/models/
+/public/engines/
+
+# local benchmark game cache, Modal venv, and downloaded datasets
+/.cache/
+
+# python research bytecode and local envs
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+
+# latex intermediates (keep paper source and the compiled PDF)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.nav
+paper/*.snm
+paper/*.vrb
+
+# local benchmark run logs and the duplicated report-site deploy copy
+*.log
+/benchmarks/maia4all-110/site/

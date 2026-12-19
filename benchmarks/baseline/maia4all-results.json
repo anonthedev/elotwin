@@ -1,0 +1,535 @@
+{
+  "generatedAt": "2026-12-18",
+  "device": "cuda:0",
+  "gpuName": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "elapsedSeconds": 1262.6,
+  "players": [
+    {
+      "label": "anonthedev (Chess.com)",
+      "targetElo": 903,
+      "trainGames": 241,
+      "testGames": 61,
+      "trainPositions": 8552,
+      "testPositions": 1658,
+      "adaptSeconds": 213.66,
+      "maia2Stock": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.3543,
+          "top3": 0.6639,
+          "perplexity": 7.569
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.4753,
+          "top3": 0.7524,
+          "perplexity": 5.456
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.4312,
+          "top3": 0.7201,
+          "perplexity": 6.147
+        }
+      },
+      "maia4AllPure": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.4818,
+          "top3": 0.7599,
+          "perplexity": 5.749
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.4649,
+          "top3": 0.7571,
+          "perplexity": 5.419
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.471,
+          "top3": 0.7581,
+          "perplexity": 5.537
+        }
+      },
+      "maia4AllPrototype": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.4752,
+          "top3": 0.7682,
+          "perplexity": 5.659
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.4725,
+          "top3": 0.7666,
+          "perplexity": 5.27
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.4735,
+          "top3": 0.7672,
+          "perplexity": 5.409
+        }
+      },
+      "maia4AllPlusBook": {
+        "opening": {
+          "positions": 604,
+          "top1": 0.4768,
+          "top3": 0.7682,
+          "perplexity": 5.187
+        },
+        "middlegame": {
+          "positions": 1054,
+          "top1": 0.4725,
+          "top3": 0.7666,
+          "perplexity": 5.27
+        },
+        "overall": {
+          "positions": 1658,
+          "top1": 0.4741,
+          "top3": 0.7672,
+          "perplexity": 5.24
+        }
+      }
+    },
+    {
+      "label": "thibault (Lichess)",
+      "targetElo": 1731,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainPositions": 28471,
+      "testPositions": 6828,
+      "adaptSeconds": 213.06,
+      "maia2Stock": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.4746,
+          "top3": 0.7426,
+          "perplexity": 5.968
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.5522,
+          "top3": 0.8341,
+          "perplexity": 3.78
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5296,
+          "top3": 0.8074,
+          "perplexity": 4.318
+        }
+      },
+      "maia4AllPure": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.6003,
+          "top3": 0.8844,
+          "perplexity": 3.268
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.5485,
+          "top3": 0.8347,
+          "perplexity": 3.778
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5636,
+          "top3": 0.8492,
+          "perplexity": 3.622
+        }
+      },
+      "maia4AllPrototype": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.5963,
+          "top3": 0.8844,
+          "perplexity": 3.364
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.5532,
+          "top3": 0.8363,
+          "perplexity": 3.719
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5658,
+          "top3": 0.8503,
+          "perplexity": 3.612
+        }
+      },
+      "maia4AllPlusBook": {
+        "opening": {
+          "positions": 1989,
+          "top1": 0.6742,
+          "top3": 0.8924,
+          "perplexity": 2.779
+        },
+        "middlegame": {
+          "positions": 4839,
+          "top1": 0.553,
+          "top3": 0.8363,
+          "perplexity": 3.72
+        },
+        "overall": {
+          "positions": 6828,
+          "top1": 0.5883,
+          "top3": 0.8527,
+          "perplexity": 3.417
+        }
+      }
+    },
+    {
+      "label": "EricRosen (Lichess)",
+      "targetElo": 2571,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainPositions": 33775,
+      "testPositions": 7335,
+      "adaptSeconds": 213.56,
+      "maia2Stock": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.4309,
+          "top3": 0.7007,
+          "perplexity": 6.747
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.5387,
+          "top3": 0.8111,
+          "perplexity": 4.156
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.5093,
+          "top3": 0.781,
+          "perplexity": 4.742
+        }
+      },
+      "maia4AllPure": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.486,
+          "top3": 0.8013,
+          "perplexity": 4.849
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.5434,
+          "top3": 0.813,
+          "perplexity": 4.138
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.5277,
+          "top3": 0.8098,
+          "perplexity": 4.321
+        }
+      },
+      "maia4AllPrototype": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.4965,
+          "top3": 0.8038,
+          "perplexity": 4.713
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.5484,
+          "top3": 0.8162,
+          "perplexity": 4.068
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.5343,
+          "top3": 0.8128,
+          "perplexity": 4.235
+        }
+      },
+      "maia4AllPlusBook": {
+        "opening": {
+          "positions": 1998,
+          "top1": 0.6602,
+          "top3": 0.8899,
+          "perplexity": 2.834
+        },
+        "middlegame": {
+          "positions": 5337,
+          "top1": 0.5488,
+          "top3": 0.8162,
+          "perplexity": 4.064
+        },
+        "overall": {
+          "positions": 7335,
+          "top1": 0.5791,
+          "top3": 0.8363,
+          "perplexity": 3.684
+        }
+      }
+    },
+    {
+      "label": "GothamChess (Chess.com)",
+      "targetElo": 2600,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainPositions": 32532,
+      "testPositions": 8104,
+      "adaptSeconds": 213.62,
+      "maia2Stock": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.4152,
+          "top3": 0.6968,
+          "perplexity": 7.26
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.4951,
+          "top3": 0.7948,
+          "perplexity": 4.727
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.4754,
+          "top3": 0.7707,
+          "perplexity": 5.253
+        }
+      },
+      "maia4AllPure": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.4503,
+          "top3": 0.7289,
+          "perplexity": 5.641
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.5059,
+          "top3": 0.797,
+          "perplexity": 4.609
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.4922,
+          "top3": 0.7802,
+          "perplexity": 4.844
+        }
+      },
+      "maia4AllPrototype": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.4644,
+          "top3": 0.742,
+          "perplexity": 5.52
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.5082,
+          "top3": 0.8004,
+          "perplexity": 4.549
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.4974,
+          "top3": 0.786,
+          "perplexity": 4.771
+        }
+      },
+      "maia4AllPlusBook": {
+        "opening": {
+          "positions": 1992,
+          "top1": 0.5783,
+          "top3": 0.8404,
+          "perplexity": 3.636
+        },
+        "middlegame": {
+          "positions": 6112,
+          "top1": 0.5082,
+          "top3": 0.8006,
+          "perplexity": 4.547
+        },
+        "overall": {
+          "positions": 8104,
+          "top1": 0.5254,
+          "top3": 0.8103,
+          "perplexity": 4.304
+        }
+      }
+    },
+    {
+      "label": "Hikaru (Chess.com)",
+      "targetElo": 2600,
+      "trainGames": 800,
+      "testGames": 200,
+      "trainPositions": 37000,
+      "testPositions": 8951,
+      "adaptSeconds": 214.34,
+      "maia2Stock": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.4497,
+          "top3": 0.7179,
+          "perplexity": 6.447
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.476,
+          "top3": 0.7673,
+          "perplexity": 5.135
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.4701,
+          "top3": 0.7562,
+          "perplexity": 5.402
+        }
+      },
+      "maia4AllPure": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.4417,
+          "top3": 0.7434,
+          "perplexity": 5.265
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.4707,
+          "top3": 0.7641,
+          "perplexity": 5.023
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.4642,
+          "top3": 0.7595,
+          "perplexity": 5.076
+        }
+      },
+      "maia4AllPrototype": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.4432,
+          "top3": 0.7554,
+          "perplexity": 5.123
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.4771,
+          "top3": 0.7687,
+          "perplexity": 4.944
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.4696,
+          "top3": 0.7657,
+          "perplexity": 4.983
+        }
+      },
+      "maia4AllPlusBook": {
+        "opening": {
+          "positions": 1999,
+          "top1": 0.5753,
+          "top3": 0.8299,
+          "perplexity": 3.57
+        },
+        "middlegame": {
+          "positions": 6952,
+          "top1": 0.4776,
+          "top3": 0.769,
+          "perplexity": 4.939
+        },
+        "overall": {
+          "positions": 8951,
+          "top1": 0.4994,
+          "top3": 0.7826,
+          "perplexity": 4.593
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "maia2Stock": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.4249,
+        "top3": 0.7044,
+        "perplexity": 6.798
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5075,
+        "top3": 0.7919,
+        "perplexity": 4.651
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.4831,
+        "top3": 0.7671,
+        "perplexity": 5.172
+      }
+    },
+    "maia4AllPure": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.492,
+        "top3": 0.7836,
+        "perplexity": 4.954
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5067,
+        "top3": 0.7932,
+        "perplexity": 4.593
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.5037,
+        "top3": 0.7914,
+        "perplexity": 4.68
+      }
+    },
+    "maia4AllPrototype": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.4951,
+        "top3": 0.7908,
+        "perplexity": 4.876
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.5119,
+        "top3": 0.7976,
+        "perplexity": 4.51
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.5081,
+        "top3": 0.7964,
+        "perplexity": 4.602
+      }
+    },
+    "maia4AllPlusBook": {
+      "opening": {
+        "positions": 8582,
+        "top1": 0.593,
+        "top3": 0.8442,
+        "perplexity": 3.601
+      },
+      "middlegame": {
+        "positions": 24294,
+        "top1": 0.512,
+        "top3": 0.7977,
+        "perplexity": 4.508
+      },
+      "overall": {
+        "positions": 32876,
+        "top1": 0.5333,
+        "top3": 0.8098,
+        "perplexity": 4.248
+      }
+    }
+  }
+}

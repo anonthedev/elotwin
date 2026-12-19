@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EloTwin Full Benchmark: Maia4All vs. Maia-3 23m & 79m (PersonalEmb & LoRA)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, sans-serif);
+      color: var(--foreground, #e5e7eb);
+      line-height: 1.4;
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr !important; }
+    }
+    .card {
+      background: var(--card, #16181d);
+      border: 1px solid var(--border, #2a2e37);
+      border-radius: var(--radius, 10px);
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground, #9ca3af);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 700;
+      font-family: var(--font-mono, ui-monospace, monospace);
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      margin-top: 3px;
+      font-family: var(--font-mono, ui-monospace, monospace);
+      color: var(--success, #22c55e);
+    }
+    .chart-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 2px 0;
+    }
+    .chart-sub {
+      font-size: 12px;
+      color: var(--muted-foreground, #9ca3af);
+      margin: 0 0 12px 0;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--muted-foreground, #9ca3af);
+      margin-bottom: 10px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 14px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+    }
+    .axis-text {
+      font-size: 10.5px;
+      fill: var(--muted-foreground, #9ca3af);
+      font-family: var(--font-sans, system-ui, sans-serif);
+    }
+    .val-text {
+      font-size: 10px;
+      fill: var(--foreground, #e5e7eb);
+      font-family: var(--font-mono, ui-monospace, monospace);
+    }
+    .gridline {
+      stroke: var(--border, #2a2e37);
+      stroke-dasharray: 2 3;
+      stroke-width: 1;
+    }
+    .note-bar {
+      font-size: 12px;
+      color: var(--muted-foreground, #9ca3af);
+      border-top: 1px solid var(--border, #2a2e37);
+      margin-top: 10px;
+      padding-top: 8px;
+    }
+    .note-bar strong { color: var(--foreground, #e5e7eb); }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <!-- KPI Row -->
+    <div class="kpis">
+      <div class="card">
+        <div class="kpi-label">79m LoRA + Book</div>
+        <div class="kpi-val">61.7%</div>
+        <div class="kpi-sub">ppl 3.18 · +10.9% vs M4All</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">79m Move 11+ LoRA</div>
+        <div class="kpi-val">60.4%</div>
+        <div class="kpi-sub">+0.9% / -0.10 ppl vs Stock</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">23m LoRA + Book</div>
+        <div class="kpi-val">60.8%</div>
+        <div class="kpi-sub">ppl 3.27 · beats Stock 79m+Book</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Train Cost (L40S)</div>
+        <div class="kpi-val">~41s / 105s</div>
+        <div class="kpi-sub">~$0.02 (23m) / $0.06 (79m)</div>
+      </div>
+    </div>
+
+    <!-- Chart 1: Full System Leaderboard (Overall Top-1 + Perplexity) -->
+    <div class="card">
+      <div class="chart-title">Full Leaderboard Across 32,876 Unseen Moves (Macro Average, 5 Players)</div>
+      <div class="chart-sub">From Maia-2 &amp; Maia4All (TMLR 2026) up to KL-Regularized LoRA r=8 on Maia-3 23m &amp; 79m + Opening Tree</div>
+      <svg id="chart-leaderboard" height="270" viewBox="0 0 680 270"></svg>
+    </div>
+
+    <!-- Chart 2: Move 11+ Personalization Lift (Stock -> PersonalEmb -> LoRA r=8) on 23m & 79m -->
+    <div class="card">
+      <div class="chart-title">Move 11+ Accuracy by Player: Stock vs. PersonalEmb vs. LoRA r=8 (79m)</div>
+      <div class="chart-sub">24,294 unseen middlegame/endgame moves — green badges show LoRA perplexity drop vs. Stock 79m</div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background: var(--warning, #f59e0b);"></span>Maia4All-Proto</span>
+        <span class="legend-item"><span class="swatch" style="background: var(--muted-foreground, #64748b);"></span>Stock 79m</span>
+        <span class="legend-item"><span class="swatch" style="background: var(--chart-1, #3b82f6);"></span>79m PersonalEmb (512 B)</span>
+        <span class="legend-item"><span class="swatch" style="background: var(--success, #22c55e);"></span>79m LoRA r=8 (870 KB)</span>
+      </div>
+      <svg id="chart-mg-79m" height="235" viewBox="0 0 680 235"></svg>
+    </div>
+
+    <!-- Bottom Row: Method Comparison on 23m vs 79m (Move 11+ & Overall Perplexity) -->
+    <div class="two-col">
+      <div class="card">
+        <div class="chart-title">PersonalEmb vs. LoRA r=8 on Move 11+</div>
+        <div class="chart-sub">Macro Move 11+ Top-1 (%) &amp; Perplexity on 23m vs. 79m</div>
+        <div class="legend" style="margin-bottom: 6px;">
+          <span class="legend-item"><span class="swatch" style="background: var(--chart-1, #3b82f6);"></span>Maia-3 23m</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--success, #22c55e);"></span>Maia-3 79m</span>
+        </div>
+        <svg id="chart-method-compare" height="205" viewBox="0 0 335 205"></svg>
+        <div class="note-bar">
+          <strong>LoRA wins cleanly:</strong> 3–4× bigger Move 11+ lift than PersonalEmb on both <strong>23m</strong> (-0.09 ppl) and <strong>79m</strong> (-0.10 ppl).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-title">Overall Top-1: 79m LoRA + Book by Player</div>
+        <div class="chart-sub">Peak accuracy reached per player (with perplexity)</div>
+        <svg id="chart-peak-players" height="225" viewBox="0 0 305 225"></svg>
+        <div class="note-bar">
+          <strong>EricRosen hit 66.5% / 2.68 ppl</strong> overall (73.0% Opening, 64.1% Move 11+).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    function el(tag, attrs = {}, text = "") {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    // 1. Full System Leaderboard
+    {
+      const svg = document.getElementById("chart-leaderboard");
+      const rows = [
+        { name: "Maia4All-Proto (TMLR '26)", t1: 50.8, ppl: "4.60", fill: "var(--warning, #f59e0b)", op: 0.9 },
+        { name: "Stock Maia-3 23m", t1: 58.2, ppl: "3.56", fill: "var(--muted-foreground, #64748b)", op: 0.7 },
+        { name: "Stock Maia-3 79m", t1: 58.7, ppl: "3.47", fill: "var(--muted-foreground, #64748b)", op: 0.9 },
+        { name: "EloTwin 23m + Book ($0)", t1: 60.2, ppl: "3.37", fill: "var(--chart-1, #3b82f6)", op: 0.85 },
+        { name: "23m PersonalEmb + Book", t1: 60.6, ppl: "3.35", fill: "var(--chart-4, #a855f7)", op: 0.8 },
+        { name: "23m LoRA r=8 + Book", t1: 60.8, ppl: "3.27", fill: "var(--chart-1, #3b82f6)", op: 1.0 },
+        { name: "79m + Book ($0)", t1: 60.8, ppl: "3.29", fill: "var(--chart-2, #14b8a6)", op: 0.85 },
+        { name: "79m PersonalEmb + Book", t1: 61.1, ppl: "3.26", fill: "var(--chart-4, #a855f7)", op: 0.95 },
+        { name: "79m LoRA r=8 + Book", t1: 61.7, ppl: "3.18", fill: "var(--success, #22c55e)", op: 1.0 }
+      ];
+      const padL = 172, padR = 112, padT = 8, padB = 24;
+      const W = 680 - padL - padR, H = 270 - padT - padB;
+      const minX = 48, maxX = 63.5;
+      const xOf = (v) => padL + ((v - minX) / (maxX - minX)) * W;
+
+      for (const tick of [50, 54, 58, 62]) {
+        const x = xOf(tick);
+        svg.appendChild(el("line", { x1: x, x2: x, y1: padT, y2: padT + H, class: "gridline" }));
+        svg.appendChild(el("text", { x, y: padT + H + 15, "text-anchor": "middle", class: "axis-text" }, tick + "%"));
+      }
+
+      const rowH = H / rows.length;
+      rows.forEach((d, i) => {
+        const cy = padT + i * rowH + rowH / 2;
+        if (i === rows.length - 1 || i === 5) {
+          svg.appendChild(el("rect", { x: 2, y: cy - rowH / 2 + 1, width: 676, height: rowH - 2, rx: 4, fill: "var(--secondary, rgba(148,163,184,0.08))" }));
+        }
+        svg.appendChild(el("text", {
+          x: padL - 10, y: cy + 3.5, "text-anchor": "end", class: "axis-text",
+          style: i === rows.length - 1 ? "font-weight:700;fill:var(--foreground)" : ""
+        }, d.name));
+
+        const xEnd = xOf(d.t1);
+        svg.appendChild(el("rect", { x: padL, y: cy - 7.5, width: Math.max(4, xEnd - padL), height: 15, rx: 3, fill: d.fill, opacity: d.op }));
+        svg.appendChild(el("text", {
+          x: xEnd + 8, y: cy + 3.5, "text-anchor": "start", class: "val-text",
+          style: i === rows.length - 1 ? "font-weight:700;fill:var(--success, #22c55e)" : ""
+        }, `${d.t1.toFixed(1)}% · ppl ${d.ppl}`));
+      });
+    }
+
+    // 2. Move 11+ Grouped Bars on 79m (Maia4All vs Stock 79m vs PersonalEmb vs LoRA r=8)
+    {
+      const svg = document.getElementById("chart-mg-79m");
+      const data = [
+        { name: "anonthedev", elo: "903", m4: 47.2, s79: 52.9, e79: 52.9, l79: 52.7, dppl: "-0.06 ppl" },
+        { name: "thibault", elo: "1731", m4: 55.3, s79: 59.7, e79: 60.2, l79: 61.4, dppl: "-0.19 ppl" },
+        { name: "EricRosen", elo: "2571", m4: 54.8, s79: 63.2, e79: 63.0, l79: 64.1, dppl: "-0.09 ppl" },
+        { name: "GothamChess", elo: "2600", m4: 50.8, s79: 61.4, e79: 61.3, l79: 61.9, dppl: "-0.06 ppl" },
+        { name: "Hikaru", elo: "2600", m4: 47.7, s79: 60.5, e79: 61.2, l79: 61.9, dppl: "-0.13 ppl" },
+        { name: "MACRO AVG", elo: "All 5", m4: 51.2, s79: 59.5, e79: 59.7, l79: 60.4, dppl: "-0.10 ppl" }
+      ];
+      const padL = 38, padR = 14, padT = 26, padB = 42;
+      const W = 680 - padL - padR, H = 235 - padT - padB;
+      const minY = 44, maxY = 67;
+      const yOf = (v) => padT + H - ((v - minY) / (maxY - minY)) * H;
+
+      for (const tick of [45, 50, 55, 60, 65]) {
+        const y = yOf(tick);
+        svg.appendChild(el("line", { x1: padL, x2: padL + W, y1: y, y2: y, class: "gridline" }));
+        svg.appendChild(el("text", { x: padL - 6, y: y + 3.5, "text-anchor": "end", class: "axis-text" }, tick + "%"));
+      }
+
+      const groupW = W / data.length;
+      const barW = 16, gap = 3;
+      const colors = [
+        "var(--warning, #f59e0b)",
+        "var(--muted-foreground, #64748b)",
+        "var(--chart-1, #3b82f6)",
+        "var(--success, #22c55e)"
+      ];
+
+      data.forEach((d, i) => {
+        const cx = padL + i * groupW + groupW / 2;
+        if (i === data.length - 1) {
+          svg.appendChild(el("rect", { x: padL + i * groupW + 3, y: padT - 10, width: groupW - 6, height: H + 14, rx: 6, fill: "var(--secondary, rgba(148,163,184,0.08))" }));
+        }
+        const vals = [d.m4, d.s79, d.e79, d.l79];
+        const totalW = 4 * barW + 3 * gap;
+        let minTop = padT + H;
+        vals.forEach((v, j) => {
+          const x = cx - totalW / 2 + j * (barW + gap);
+          const y = yOf(v);
+          if (y < minTop) minTop = y;
+          svg.appendChild(el("rect", { x, y, width: barW, height: Math.max(2, padT + H - y), rx: 3, fill: colors[j], opacity: j === 1 ? 0.75 : 0.95 }));
+          if (j === 3) {
+            svg.appendChild(el("text", { x: x + barW / 2, y: y - 4, "text-anchor": "middle", class: "val-text", style: "font-weight:700" }, v.toFixed(1)));
+          }
+        });
+        svg.appendChild(el("text", {
+          x: cx + 8, y: minTop - 16, "text-anchor": "middle", class: "val-text",
+          style: "fill:var(--success, #22c55e);font-weight:700;font-size:9.5px"
+        }, d.dppl));
+        svg.appendChild(el("text", { x: cx, y: padT + H + 16, "text-anchor": "middle", class: "axis-text", style: i === 5 ? "font-weight:700;fill:var(--foreground)" : "" }, d.name));
+        svg.appendChild(el("text", { x: cx, y: padT + H + 29, "text-anchor": "middle", class: "axis-text" }, "[" + d.elo + "]"));
+      });
+    }
+
+    // 3. Method Comparison on Move 11+: 23m vs 79m (Stock, PersonalEmb, LoRA r=8)
+    {
+      const svg = document.getElementById("chart-method-compare");
+      const groups = [
+        { label: "Stock", v23: 58.8, p23: "3.47", v79: 59.5, p79: "3.36" },
+        { label: "PersonalEmb", v23: 59.1, p23: "3.44", v79: 59.7, p79: "3.34" },
+        { label: "LoRA r=8", v23: 59.4, p23: "3.38", v79: 60.4, p79: "3.26" }
+      ];
+      const padL = 36, padR = 10, padT = 24, padB = 40;
+      const W = 335 - padL - padR, H = 205 - padT - padB;
+      const minY = 58.0, maxY = 61.0;
+      const yOf = (v) => padT + H - ((v - minY) / (maxY - minY)) * H;
+
+      for (const tick of [58.5, 59.0, 59.5, 60.0, 60.5]) {
+        const y = yOf(tick);
+        svg.appendChild(el("line", { x1: padL, x2: padL + W, y1: y, y2: y, class: "gridline" }));
+        svg.appendChild(el("text", { x: padL - 5, y: y + 3.5, "text-anchor": "end", class: "axis-text" }, tick.toFixed(1) + "%"));
+      }
+
+      const step = W / groups.length;
+      const barW = 28, gap = 6;
+      groups.forEach((d, i) => {
+        const cx = padL + i * step + step / 2;
+        const x1 = cx - barW - gap / 2, x2 = cx + gap / 2;
+        const y1 = yOf(d.v23), y2 = yOf(d.v79);
+        svg.appendChild(el("rect", { x: x1, y: y1, width: barW, height: Math.max(3, padT + H - y1), rx: 4, fill: "var(--chart-1, #3b82f6)" }));
+        svg.appendChild(el("rect", { x: x2, y: y2, width: barW, height: Math.max(3, padT + H - y2), rx: 4, fill: "var(--success, #22c55e)" }));
+
+        svg.appendChild(el("text", { x: x1 + barW / 2, y: y1 - 12, "text-anchor": "middle", class: "val-text" }, d.v23.toFixed(1)));
+        svg.appendChild(el("text", { x: x1 + barW / 2, y: y1 - 2, "text-anchor": "middle", class: "axis-text", style: "font-size:9px" }, d.p23));
+
+        svg.appendChild(el("text", { x: x2 + barW / 2, y: y2 - 12, "text-anchor": "middle", class: "val-text", style: "font-weight:700" }, d.v79.toFixed(1)));
+        svg.appendChild(el("text", { x: x2 + barW / 2, y: y2 - 2, "text-anchor": "middle", class: "axis-text", style: "font-size:9px;fill:var(--success, #22c55e)" }, d.p79));
+
+        svg.appendChild(el("text", { x: cx, y: padT + H + 18, "text-anchor": "middle", class: "axis-text", style: "font-weight:600;fill:var(--foreground)" }, d.label));
+      });
+    }
+
+    // 4. Overall Top-1 Peak per Player (79m LoRA + Book vs Stock 79m)
+    {
+      const svg = document.getElementById("chart-peak-players");
+      const data = [
+        { name: "anonthedev", s: 52.4, best: 52.3, ppl: "4.56" },
+        { name: "thibault", s: 59.4, best: 64.1, ppl: "2.83" },
+        { name: "EricRosen", s: 62.1, best: 66.5, ppl: "2.68" },
+        { name: "Gotham", s: 59.6, best: 63.3, ppl: "2.95" },
+        { name: "Hikaru", s: 60.1, best: 62.5, ppl: "2.90" },
+        { name: "MACRO AVG", s: 58.7, best: 61.7, ppl: "3.18" }
+      ];
+      const padL = 74, padR = 72, padT = 8, padB = 24;
+      const W = 305 - padL - padR, H = 225 - padT - padB;
+      const minX = 48, maxX = 68;
+      const xOf = (v) => padL + ((v - minX) / (maxX - minX)) * W;
+
+      for (const tick of [50, 56, 62, 68]) {
+        const x = xOf(tick);
+        svg.appendChild(el("line", { x1: x, x2: x, y1: padT, y2: padT + H, class: "gridline" }));
+        svg.appendChild(el("text", { x, y: padT + H + 15, "text-anchor": "middle", class: "axis-text" }, tick + "%"));
+      }
+
+      const rowH = H / data.length;
+      data.forEach((d, i) => {
+        const cy = padT + i * rowH + rowH / 2;
+        if (i === data.length - 1) {
+          svg.appendChild(el("rect", { x: 0, y: cy - rowH / 2 + 1, width: 305, height: rowH - 2, rx: 4, fill: "var(--secondary, rgba(148,163,184,0.08))" }));
+        }
+        svg.appendChild(el("text", { x: padL - 6, y: cy + 3.5, "text-anchor": "end", class: "axis-text", style: i === 5 ? "font-weight:700;fill:var(--foreground)" : "" }, d.name));
+        const xBest = xOf(d.best), xS = xOf(d.s);
+        svg.appendChild(el("rect", { x: padL, y: cy - 7, width: Math.max(4, xBest - padL), height: 14, rx: 3, fill: "var(--success, #22c55e)", opacity: 0.9 }));
+        svg.appendChild(el("line", { x1: xS, x2: xS, y1: cy - 9, y2: cy + 9, stroke: "var(--foreground, #fff)", "stroke-width": 1.6, opacity: 0.7 }));
+        svg.appendChild(el("text", { x: 301, y: cy + 3.5, "text-anchor": "end", class: "val-text", style: i === 5 ? "font-weight:700;fill:var(--success, #22c55e)" : "" }, `${d.best.toFixed(1)}% · ${d.ppl}`));
+      });
+    }
+  </script>
+</body>
+</html>

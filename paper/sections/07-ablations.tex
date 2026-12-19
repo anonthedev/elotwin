@@ -1,0 +1,75 @@
+\section{Ablations}
+\label{sec:ablations}
+
+Two questions remain after Section~\ref{sec:results}.
+First, how much of the gain over Maia4All comes from the Maia-3 backbone, and how much comes from LoRA itself?
+Second, how sensitive is LoRA to the KL penalty $\beta$ and to validation early stopping?
+
+\subsection{Same-backbone control on Maia-2}
+
+We train rank-8 LoRA directly on Maia-2~\citep{tang2024maia2}, the backbone of Maia4All, across all $110$ unseen players and all five history budgets (Section~\ref{sec:method-maia2}).
+Table~\ref{tab:maia2-control} compares this control against stock Maia-2 and the released Maia4All-Prototype on the exact same cohort.
+
+\begin{table}[t]
+  \centering
+  \caption{Same-backbone control on Maia-2 across all $110$ Maia4All unseen players. Cells show macro-averaged top-1 accuracy / perplexity. LoRA rows use rank $8$, $207{,}552$ trainable parameters, and the same schedule and validation fallback as Maia-3.}
+  \label{tab:maia2-control}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    Method (Maia-2 backbone) & $M = 800$ & $M = 2{,}000$ & $M = 8{,}000$ & $M = 20{,}000$ & $M = 100{,}000$ \\
+    \midrule
+    Maia-2 (stock, repo)          & $0.5220 / 4.404$ & $0.5220 / 4.404$ & $0.5220 / 4.404$ & $0.5220 / 4.404$ & $0.5220 / 4.404$ \\
+    Maia-2 (stock, ours)          & $0.5216 / 4.405$ & $0.5216 / 4.405$ & $0.5216 / 4.405$ & $0.5216 / 4.405$ & $0.5216 / 4.405$ \\
+    Maia4All-Prototype (released) & $\mathbf{0.5349 / 4.194}$ & $\mathbf{0.5379 / 4.151}$ & $\mathbf{0.5406 / 4.105}$ & $\mathbf{0.5419} / 4.093$ & $0.5443 / 4.058$ \\
+    \midrule
+    Maia-2 LoRA $r=8$ ($\beta=0$)   & $0.5230 / 4.388$ & $0.5252 / 4.348$ & $0.5371 / 4.146$ & $0.5406 / 4.088$ & $\mathbf{0.5532 / 3.943}$ \\
+    Maia-2 LoRA $r=8$ ($\beta=0.2$) & $0.5229 / 4.387$ & $0.5252 / 4.348$ & $0.5373 / 4.138$ & $0.5412 / \mathbf{4.080}$ & $0.5529 / \mathbf{3.943}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The crossover between the two adaptation mechanisms is clear.
+At $M = 100{,}000$ positions (about $3{,}900$ games), Maia-2 with rank-8 LoRA ($\beta = 0$) reaches $55.32\%$ top-1 and $3.943$ perplexity, $+3.16$ points over stock Maia-2 (CI $[+2.89, +3.45]$, $110/110$ wins in both top-1 and perplexity).
+It beats the released Maia4All-Prototype ($54.43\%$ and $4.058$) by $+0.89$ top-1 points and $-0.115$ perplexity on the same backbone, and beats it in every skill band: Skilled ($54.13\%$ vs.\ $53.28\%$), Advanced ($56.85\%$ vs.\ $55.93\%$), and Master ($56.34\%$ vs.\ $55.32\%$).
+On ply $31$ and later, Maia-2 LoRA raises top-1 accuracy from $53.38\%$ to $54.95\%$ ($+1.57$ points) and lowers perplexity from $4.227$ to $3.979$.
+
+In the low-data regime, Maia4All's prototype prior is stronger on Maia-2.
+At $M = 800$, $2{,}000$, and $8{,}000$, Maia4All-Prototype stays ahead of Maia-2 LoRA by $1.19$, $1.27$, and $0.35$ top-1 points.
+At $M = 20{,}000$, the two are effectively tied ($54.19\%$ / $4.093$ vs.\ $54.12\%$ / $4.080$ at $\beta = 0.2$).
+This separates the two sources of gain in Section~\ref{sec:results}: LoRA supplies higher personalization capacity once thousands of positions are available, while Maia-3 supplies the stronger population prior that lets our full system exceed Maia4All-Prototype already at $M = 800$.
+
+\subsection{KL regularization and early stopping}
+
+To isolate the effect of $\beta$ from the rest of the recipe, we sweep $\beta \in \{0, 0.05, 0.2, 0.5, 1.0\}$ on an $11$-player stratified subset of the Maia4All cohort (one player per Elo bin) using Maia-3 \texttt{23m} across $M \in \{800, 2{,}000, 20{,}000, 100{,}000\}$.
+We score both the validation-selected checkpoint and the final epoch.
+Table~\ref{tab:kl-ablation} reports the validation-selected numbers.
+
+\begin{table}[t]
+  \centering
+  \caption{KL regularization sweep on Maia-3 \texttt{23m} across $11$ stratified players (one per Elo bin; stock baseline $0.5351 / 4.265$). Cells show macro-averaged top-1 accuracy / perplexity for the validation-selected checkpoint.}
+  \label{tab:kl-ablation}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    $\beta$ & $M = 800$ & $M = 2{,}000$ & $M = 20{,}000$ & $M = 100{,}000$ \\
+    \midrule
+    $0.00$ & $0.5438 / 4.091$ & $0.5479 / 3.989$ & $0.5603 / 3.779$ & $\mathbf{0.5783} / 3.599$ \\
+    $0.05$ & $0.5447 / 4.092$ & $0.5486 / 3.995$ & $0.5610 / 3.767$ & $0.5776 / \mathbf{3.591}$ \\
+    $0.20$ & $0.5440 / 4.086$ & $\mathbf{0.5488 / 3.984}$ & $0.5612 / \mathbf{3.755}$ & $0.5769 / 3.597$ \\
+    $0.50$ & $\mathbf{0.5453 / 4.085}$ & $0.5483 / 3.994$ & $\mathbf{0.5617} / 3.771$ & $0.5736 / 3.637$ \\
+    $1.00$ & $0.5434 / 4.090$ & $0.5477 / 4.009$ & $0.5593 / 3.824$ & $0.5689 / 3.713$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two findings stand out.
+First, the adapter is insensitive to $\beta$ in $[0, 0.2]$.
+Across all four history budgets, $\beta = 0$ and $\beta = 0.2$ stay within $0.14$ top-1 points and $0.025$ perplexity of each other, while keeping mean validation KL against the stock model lower ($0.129$ nats at $\beta = 0.2$ vs.\ $0.205$ nats at $\beta = 0$ at $M = 100{,}000$).
+Larger penalties ($\beta = 0.5$ and $1.0$) hurt at $M = 100{,}000$, costing $0.47$ and $0.94$ top-1 points relative to $\beta = 0$.
+The Maia-2 control in Table~\ref{tab:maia2-control} shows the same stability: $\beta = 0$ and $\beta = 0.2$ differ by at most $0.06$ top-1 points at every $M$.
+
+Second, early stopping and the stock fallback act as a safety net rather than a large accuracy lever under this schedule.
+Across all $20$ $(\beta, M)$ cells in Table~\ref{tab:kl-ablation}, the validation-selected checkpoint and the raw final epoch agree within $0.09$ top-1 points and $0.009$ perplexity.
+The stock fallback triggers only at $M = 800$ (on $1/11$ players at $\beta \in \{0, 0.05\}$ and $0/11$ at $\beta \ge 0.2$, and on $3$--$4/110$ players in the Maia-2 control) and never triggers at $M \ge 2{,}000$.
+The low rank, dropout, and short cosine schedule already prevent severe overfitting; $\beta = 0.2$ and validation fallback keep rare noisy profiles from regressing below stock.
