@@ -21,7 +21,56 @@ from torch.amp import autocast
 from common import ALPHA, RANK, TARGET_MODULES, collect_lora_tensors, load_maia3_23m, pack_adapter
 
 
-def extract_positions(games: list[dict], history_len: int, move_to_idx: dict[str, int]):
+MIN_ELO = 600
+MAX_ELO = 2600
+RECENCY_HALF_LIFE_DAYS = 180.0
+RECENCY_WEIGHT_FLOOR = 0.25
+MS_PER_DAY = 86_400_000.0
+
+# Matches src/lib/persona/elo.ts CHESSCOM_TO_LICHESS_ANCHORS.
+CHESSCOM_TO_LICHESS_ANCHORS = (
+    (400, 800),
+    (600, 975),
+    (800, 1150),
+    (1000, 1325),
+    (1200, 1500),
+    (1400, 1675),
+    (1600, 1850),
+    (1800, 2025),
+    (2000, 2175),
+    (2200, 2300),
+    (2400, 2450),
+    (2600, 2600),
+)
+
+
+def clamp_elo(elo: float) -> int:
+    return max(MIN_ELO, min(MAX_ELO, int(round(elo))))
+
+
+def convert_to_lichess_scale(elo: float, platform: str) -> int:
+    if platform == "lichess":
+        return clamp_elo(elo)
+    anchors = CHESSCOM_TO_LICHESS_ANCHORS
+    if elo <= anchors[0][0]:
+        slope = (anchors[1][1] - anchors[0][1]) / (anchors[1][0] - anchors[0][0])
+        return clamp_elo(anchors[0][1] + (elo - anchors[0][0]) * slope)
+    if elo >= anchors[-1][0]:
+        return clamp_elo(elo)
+    for (x0, y0), (x1, y1) in zip(anchors, anchors[1:]):
+        if x0 <= elo <= x1:
+            t = (elo - x0) / (x1 - x0)
+            return clamp_elo(y0 + t * (y1 - y0))
+    return clamp_elo(elo)
+
+
+def extract_positions(
+    games: list[dict],
+    history_len: int,
+    move_to_idx: dict[str, int],
+    fallback_elo: int,
+    latest_played_at: int,
+):
     import chess
     from maia3.dataset import get_historical_tokens, get_legal_moves_mask, tokenize_board
     from maia3.utils import mirror_move
@@ -30,9 +79,30 @@ def extract_positions(games: list[dict], history_len: int, move_to_idx: dict[str
     tokens_list = []
     masks_list = []
     labels_list = []
+    self_elos_list = []
+    oppo_elos_list = []
+    weights_list = []
 
     for game in games:
         color = game["playerColor"]
+        platform = str(game.get("platform") or "lichess")
+        raw_self = game.get("playerElo")
+        raw_oppo = game.get("opponentElo")
+        game_self_elo = (
+            convert_to_lichess_scale(float(raw_self), platform)
+            if raw_self is not None
+            else fallback_elo
+        )
+        game_oppo_elo = (
+            convert_to_lichess_scale(float(raw_oppo), platform)
+            if raw_oppo is not None
+            else game_self_elo
+        )
+        played_at = int(game.get("playedAt") or latest_played_at)
+        age_days = max(0.0, (latest_played_at - played_at) / MS_PER_DAY)
+        decay = 0.5 ** (age_days / RECENCY_HALF_LIFE_DAYS)
+        weight = RECENCY_WEIGHT_FLOOR + (1.0 - RECENCY_WEIGHT_FLOOR) * decay
+
         board = chess.Board()
         history = deque([tokenize_board(board)], maxlen=history_len)
         for uci in game["movesUci"]:
@@ -54,6 +124,9 @@ def extract_positions(games: list[dict], history_len: int, move_to_idx: dict[str
                     tokens_list.append(tok.to(torch.uint8))
                     masks_list.append(get_legal_moves_mask(board, move_to_idx))
                     labels_list.append(index)
+                    self_elos_list.append(game_self_elo)
+                    oppo_elos_list.append(game_oppo_elo)
+                    weights_list.append(weight)
             board.push(move)
             history.append(tokenize_board(board))
 
@@ -63,10 +136,13 @@ def extract_positions(games: list[dict], history_len: int, move_to_idx: dict[str
         "tokens": torch.stack(tokens_list),
         "masks": torch.stack(masks_list),
         "labels": torch.tensor(labels_list, dtype=torch.long),
+        "self_elos": torch.tensor(self_elos_list, dtype=torch.long),
+        "oppo_elos": torch.tensor(oppo_elos_list, dtype=torch.long),
+        "weights": torch.tensor(weights_list, dtype=torch.float32),
     }
 
 
-def nll_of(model, data, elo: int, device: torch.device, batch_size: int) -> float:
+def nll_of(model, data, device: torch.device, batch_size: int) -> float:
     total = 0.0
     count = data["labels"].shape[0]
     model.eval()
@@ -76,9 +152,10 @@ def nll_of(model, data, elo: int, device: torch.device, batch_size: int) -> floa
             tok = data["tokens"][start:end].to(device=device, dtype=torch.float32)
             mask = data["masks"][start:end].to(device)
             labels = data["labels"][start:end].to(device)
-            elos = torch.full((end - start,), elo, dtype=torch.long, device=device)
+            self_elos = data["self_elos"][start:end].to(device)
+            oppo_elos = data["oppo_elos"][start:end].to(device)
             with autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                logits = model(tok, elos, elos)[0]
+                logits = model(tok, self_elos, oppo_elos)[0]
             masked = logits.float().masked_fill(~mask, float("-inf"))
             total += float(F.cross_entropy(masked, labels, reduction="sum").item())
     return total / max(1, count)
@@ -95,18 +172,22 @@ def train_one(
     from maia3.utils import get_all_possible_moves
 
     games = sorted(payload["games"], key=lambda g: (g["playedAt"], g["id"]))
+    latest_played_at = max((int(g.get("playedAt") or 0) for g in games), default=0)
+    fallback_elo = clamp_elo(float(payload.get("targetElo") or 1500))
     split = max(1, int(len(games) * 0.9))
     if split >= len(games):
         split = len(games) - 1
     fit_games = games[:split]
     val_games = games[split:]
     move_to_idx = {move: i for i, move in enumerate(get_all_possible_moves())}
-    fit = extract_positions(fit_games, cfg.history, move_to_idx)
-    val = extract_positions(val_games, cfg.history, move_to_idx)
-    elo = int(payload.get("targetElo") or 1500)
-    elo = max(600, min(2600, elo))
+    fit = extract_positions(
+        fit_games, cfg.history, move_to_idx, fallback_elo, latest_played_at
+    )
+    val = extract_positions(
+        val_games, cfg.history, move_to_idx, fallback_elo, latest_played_at
+    )
 
-    stock_val = nll_of(stock_model, val, elo, device, batch_size)
+    stock_val = nll_of(stock_model, val, device, batch_size)
     stock_model.to("cpu")
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -148,18 +229,21 @@ def train_one(
             tok = fit["tokens"][idx].to(device=device, dtype=torch.float32)
             mask = fit["masks"][idx].to(device)
             labels = fit["labels"][idx].to(device)
-            elos = torch.full((tok.shape[0],), elo, dtype=torch.long, device=device)
+            self_elos = fit["self_elos"][idx].to(device)
+            oppo_elos = fit["oppo_elos"][idx].to(device)
+            weights = fit["weights"][idx].to(device)
             optimizer.zero_grad(set_to_none=True)
             with autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                logits = model(tok, elos, elos)[0]
+                logits = model(tok, self_elos, oppo_elos)[0]
             masked = logits.float().masked_fill(~mask, float("-inf"))
-            loss = F.cross_entropy(masked, labels)
+            per_pos_loss = F.cross_entropy(masked, labels, reduction="none")
+            loss = (per_pos_loss * weights).sum() / weights.sum().clamp_min(1e-6)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             scheduler.step()
 
-        val_nll = nll_of(model, val, elo, device, batch_size)
+        val_nll = nll_of(model, val, device, batch_size)
         print(
             f"  epoch {epoch + 1}/{epochs} val_nll={val_nll:.4f} stock_val={stock_val:.4f}",
             flush=True,
@@ -187,6 +271,7 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--only", default="")
+    parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -207,7 +292,7 @@ def main() -> None:
             continue
         adapter_path = out_dir / f"{path.stem}.elora"
         meta_path = out_dir / f"{path.stem}.json"
-        if adapter_path.exists() and meta_path.exists():
+        if not args.force and adapter_path.exists() and meta_path.exists():
             print(f"skip existing {label}", flush=True)
             continue
         print(f"train {label} ({len(payload['games'])} games)", flush=True)

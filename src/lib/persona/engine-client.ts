@@ -109,8 +109,14 @@ export function buildCalibrationJobs(
   maxSamplesPerGame: number = 4,
 ): StockfishCalibrationJob[] {
   const jobs: StockfishCalibrationJob[] = [];
+  const recentGames = [...games]
+    .sort((a, b) => {
+      if (b.playedAt !== a.playedAt) return b.playedAt - a.playedAt;
+      return a.id.localeCompare(b.id);
+    })
+    .slice(0, maxGames);
 
-  for (const game of games.slice(0, maxGames)) {
+  for (const game of recentGames) {
     const pos = Chess.default();
     const gamePositions: StockfishCalibrationJob[] = [];
 
@@ -576,9 +582,7 @@ class WorkerMaiaBackend implements MaiaBackend {
       throw new Error("Unexpected Maia worker adapter response.");
     }
     this.loraActive = res.loraActive;
-    if (res.loraActive) {
-      this.provider = this.provider;
-    }
+    this.provider = res.provider;
     return res.loraActive;
   }
 

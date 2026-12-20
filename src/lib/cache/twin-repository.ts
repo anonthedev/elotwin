@@ -1,4 +1,7 @@
-import { sanitizeMeasuredBlunderProfile } from "@/lib/persona/guardrail";
+import {
+  recalibrateBlunderForElo,
+  sanitizeMeasuredBlunderProfile,
+} from "@/lib/persona/guardrail";
 import type {
   BlunderProfile,
   ClockProfile,
@@ -181,11 +184,18 @@ export async function saveTwinSnapshot(
     params.displayName?.trim() ||
     (chesscom && lichess ? `${chesscom} / ${lichess}` : chesscom || lichess);
 
-  // Never downgrade an already-measured blunder profile to an unmeasured estimate.
+  // Never downgrade an already-measured blunder profile to an unmeasured estimate,
+  // and always keep Elo-derived guardrail knobs in sync with the current targetElo.
   const effectiveBlunder =
     !params.profile.blunder.isMeasured && existing?.blunder_profile?.isMeasured
-      ? existing.blunder_profile
-      : params.profile.blunder;
+      ? recalibrateBlunderForElo(
+          existing.blunder_profile,
+          params.profile.targetElo,
+        )
+      : recalibrateBlunderForElo(
+          params.profile.blunder,
+          params.profile.targetElo,
+        );
 
   const rowPayload = {
     twin_key: twinKey,
@@ -243,11 +253,24 @@ export async function updateTwinElos(
   const supabase = getSupabaseAdmin();
   if (!supabase) return false;
 
+  const { data: existing } = await supabase
+    .from("twins")
+    .select("blunder_profile")
+    .eq("twin_key", twinKey)
+    .maybeSingle<{ blunder_profile: BlunderProfile | null }>();
+
+  const roundedTargetElo = Math.round(targetElo);
+  const nextBlunder = recalibrateBlunderForElo(
+    existing?.blunder_profile,
+    roundedTargetElo,
+  );
+
   const { error } = await supabase
     .from("twins")
     .update({
-      target_elo: Math.round(targetElo),
+      target_elo: roundedTargetElo,
       platform_elos: platformElos,
+      blunder_profile: nextBlunder,
       updated_at: new Date(nowMs).toISOString(),
     })
     .eq("twin_key", twinKey);

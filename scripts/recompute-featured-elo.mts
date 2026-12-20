@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/cache/supabase";
 import { updateTwinElos } from "@/lib/cache/twin-repository";
@@ -122,6 +122,17 @@ async function main() {
     if (!saved) {
       console.warn(`failed ${row.display_name}`);
       continue;
+    }
+    const cacheFile = cachePathForTwin(row.twin_key);
+    if (existsSync(cacheFile)) {
+      const parsed = JSON.parse(readFileSync(cacheFile, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      if (!Array.isArray(parsed) && parsed && typeof parsed === "object") {
+        parsed.targetElo = targetElo;
+        writeFileSync(cacheFile, JSON.stringify(parsed));
+      }
     }
     updated += 1;
     console.log(

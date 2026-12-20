@@ -17,6 +17,7 @@ import {
   writeStoredTemperature,
 } from "../assets";
 import {
+  buildCalibrationJobs,
   type MaiaBackend,
   PersonaEngineController,
   type StockfishBackend,
@@ -294,5 +295,51 @@ describe("position parser, asset resolution, storage, and engine degradation", (
         temperature: 0.85,
       }),
     ).rejects.toThrow(MAIA_LOAD_ERROR);
+  });
+
+  it("orders Stockfish calibration jobs newest-first even when input games are oldest-first", () => {
+    const longMoves = [
+      "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6",
+      "e1g1", "f8e7", "f1e1", "b7b5", "a4b3", "d7d6", "c2c3", "e8g8",
+      "h2h3", "c6a5", "b3c2", "c7c5", "d2d4", "d8c7",
+    ];
+    const altMoves = [
+      "d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7",
+      "e2e3", "e8g8", "g1f3", "b8d7", "a1c1", "c7c6", "f1d3", "d5c4",
+      "d3c4", "f6d5", "g5e7", "d8e7", "e1g1", "d5c3",
+    ];
+    const oldest = {
+      platform: "chesscom" as const,
+      id: "old",
+      playedAt: NOW_MS - 10 * 86_400_000,
+      timeControl: "600",
+      timeClass: "rapid" as const,
+      rated: true,
+      playerColor: "white" as const,
+      playerElo: 600,
+      opponentElo: 600,
+      result: "loss" as const,
+      movesUci: longMoves,
+      clocksSeconds: null,
+    };
+    const newest = {
+      platform: "chesscom" as const,
+      id: "new",
+      playedAt: NOW_MS,
+      timeControl: "600",
+      timeClass: "rapid" as const,
+      rated: true,
+      playerColor: "white" as const,
+      playerElo: 1800,
+      opponentElo: 1800,
+      result: "win" as const,
+      movesUci: altMoves,
+      clocksSeconds: null,
+    };
+
+    const jobs = buildCalibrationJobs([oldest, newest], 1, 1);
+    expect(jobs).toHaveLength(1);
+    // Ply 17 of altMoves is d3c4 (White's 9th move), whereas longMoves has h2h3.
+    expect(jobs[0].playedMoveUci).toBe("d3c4");
   });
 });

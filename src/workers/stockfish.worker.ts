@@ -224,7 +224,9 @@ function parseSearchOutput(lines: string[]): {
   let bestScoreCp = 0;
   let forcedMateIn: number | null = null;
   let highestDepth = -1;
+  let hasExactBest = false;
   const scoresByFirstPvMove: Record<string, number> = {};
+  const exactScoreByMove = new Set<string>();
 
   for (const line of lines) {
     if (line.startsWith("bestmove ")) {
@@ -241,6 +243,7 @@ function parseSearchOutput(lines: string[]): {
     const multiPv = multiPvMatch ? Number.parseInt(multiPvMatch[1], 10) : 1;
     const scoreMatch = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
     const pvMatch = line.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
+    const isBound = /\b(?:upperbound|lowerbound)\b/.test(line);
 
     if (!scoreMatch) continue;
 
@@ -249,13 +252,26 @@ function parseSearchOutput(lines: string[]): {
     const cp = scoreType === "mate" ? mateToCp(scoreValue) : scoreValue;
 
     if (pvMatch) {
-      scoresByFirstPvMove[pvMatch[1]] = cp;
+      const uci = pvMatch[1];
+      if (!isBound) {
+        scoresByFirstPvMove[uci] = cp;
+        exactScoreByMove.add(uci);
+      } else if (!exactScoreByMove.has(uci)) {
+        scoresByFirstPvMove[uci] = cp;
+      }
     }
 
-    if (multiPv === 1 && depth >= highestDepth) {
-      highestDepth = depth;
-      bestScoreCp = cp;
-      forcedMateIn = scoreType === "mate" ? scoreValue : null;
+    if (multiPv === 1) {
+      if (!isBound && (depth >= highestDepth || !hasExactBest)) {
+        highestDepth = depth;
+        hasExactBest = true;
+        bestScoreCp = cp;
+        forcedMateIn = scoreType === "mate" ? scoreValue : null;
+      } else if (isBound && !hasExactBest && depth >= highestDepth) {
+        highestDepth = depth;
+        bestScoreCp = cp;
+        forcedMateIn = scoreType === "mate" ? scoreValue : null;
+      }
     }
   }
 
@@ -546,11 +562,18 @@ self.onmessage = (event: MessageEvent<StockfishWorkerRequest>) => {
           Object.assign(evalCpByUci, candParsed.scoresByFirstPvMove);
         }
 
+        let bestScoreCp = bestParsed.bestScoreCp;
+        for (const score of Object.values(evalCpByUci)) {
+          if (score > bestScoreCp) {
+            bestScoreCp = score;
+          }
+        }
+
         self.postMessage({
           id: msg.id,
           type: "candidatesEvaluated",
           result: {
-            bestScoreCp: bestParsed.bestScoreCp,
+            bestScoreCp,
             bestMove: bestParsed.bestMove,
             forcedMateIn: bestParsed.forcedMateIn,
             evalCpByUci,

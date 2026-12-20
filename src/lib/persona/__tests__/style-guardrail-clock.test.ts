@@ -11,6 +11,7 @@ import {
   cpToWinProb,
   eloToSkillLevel,
   estimateInitialBlunderProfile,
+  recalibrateBlunderForElo,
   sampleWithTemperature,
   shouldUseEndgameTakeover,
   summarizeBlunderCalibration,
@@ -170,6 +171,20 @@ describe("style, guardrail, and clock pacing", () => {
     expect(measured.sampleMoves).toBe(5);
     expect(measured.blunderRate).toBeCloseTo(2 / 5, 6);
     expect(measured.acpl).toBe(Math.round((0 + 25 + 190 + 200 + 450) / 5));
+
+    // Recalibrating a measured profile for a higher targetElo tightens guardrail tolerances
+    // while keeping the measured blunderRate/acpl/sampleMoves intact.
+    const recalibrated = recalibrateBlunderForElo(measured, 2200);
+    expect(recalibrated.isMeasured).toBe(true);
+    expect(recalibrated.blunderRate).toBe(measured.blunderRate);
+    expect(recalibrated.acpl).toBe(measured.acpl);
+    expect(recalibrated.sampleMoves).toBe(measured.sampleMoves);
+    expect(recalibrated.wpTolerance).toBeLessThan(measured.wpTolerance);
+    expect(recalibrated.minRetention).toBeLessThan(measured.minRetention);
+
+    // Unmeasured profiles regenerate from the new Elo estimate.
+    const recalibratedInitial = recalibrateBlunderForElo(initial, 2200);
+    expect(recalibratedInitial).toEqual(estimateInitialBlunderProfile(2200));
   });
 
   it("soft-filters candidate probabilities using win-probability loss above calibrated wpTolerance with a minRetention floor, without forcing missed tactics or collapsing to 100%", () => {
@@ -219,6 +234,31 @@ describe("style, guardrail, and clock pacing", () => {
       catastrophic.probabilities.f2f3,
     );
     expect(catastrophic.probabilities.f2f3).toBeGreaterThan(0.2);
+
+    // Strong/club twin in an already-winning position (+767 vs +547, missing a free piece):
+    // despite sigmoid win-prob saturation (~0.029 raw wpLoss), the capped cp backstop still
+    // down-weights the blunder while leaving natural +2251 -> +849 simplifications untouched.
+    const clubProfile = summarizeBlunderCalibration(
+      [10, 20, 30, 40, 50, 60, 70, 250],
+      1964,
+    );
+    const winningBlunder = applySoftFilter(
+      { h6g5: 0.5, c5d4: 0.5 },
+      { h6g5: 767, c5d4: 547 },
+      767,
+      clubProfile,
+    );
+    expect(winningBlunder.probabilities.h6g5).toBeGreaterThan(
+      winningBlunder.probabilities.c5d4,
+    );
+
+    const humanSimplification = applySoftFilter(
+      { d7f7: 0.4, c6c2: 0.6 },
+      { d7f7: 2251, c6c2: 849 },
+      2251,
+      clubProfile,
+    );
+    expect(humanSimplification.probabilities.c6c2).toBeCloseTo(0.6, 4);
 
     // All candidates exceed tolerance -> favors least-bad Maia candidate without 100% deterministic collapse.
     const allBlunders = applySoftFilter(

@@ -65,16 +65,17 @@ export class LoraMaiaRuntime {
     modelBytes: ArrayBuffer;
     ortWasmPath: string;
     preferWebGpu: boolean;
+    adapter?: ParsedLoraAdapter | null;
   }): Promise<LoraOrtProvider> {
+    if (params.adapter !== undefined) {
+      this.adapter = params.adapter;
+    }
     this.ort = (await import("onnxruntime-web")) as unknown as OrtModule;
     this.ort.env.wasm.simd = true;
     this.ort.env.wasm.numThreads = 1;
     this.ort.env.wasm.wasmPaths = params.ortWasmPath;
 
-    const bytes =
-      params.modelBytes instanceof ArrayBuffer
-        ? new Uint8Array(params.modelBytes)
-        : new Uint8Array(params.modelBytes);
+    const bytes = new Uint8Array(params.modelBytes);
 
     if (params.preferWebGpu) {
       try {
@@ -83,10 +84,12 @@ export class LoraMaiaRuntime {
           graphOptimizationLevel: "all",
         });
         this.provider = "webgpu";
-        await this.predict({
-          fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-          selfElo: 1500,
-        });
+        if (this.adapter) {
+          await this.predict({
+            fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            selfElo: 1500,
+          });
+        }
         return this.provider;
       } catch (err) {
         console.warn(

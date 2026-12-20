@@ -167,7 +167,7 @@ export function extractStyleProfile(games: NormalizedGame[]): StyleProfile {
   return style;
 }
 
-function formatStyleSummary(
+export function formatStyleSummary(
   aggression: number,
   queenTradeRate: number,
   castlingSideShares: StyleProfile["castlingSide"],

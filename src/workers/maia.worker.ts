@@ -2,7 +2,10 @@
 
 import { Maia3 } from "maia3-js/web";
 import { fetchCachedAsset } from "@/lib/persona/assets";
-import { parseLoraAdapter } from "@/lib/persona/lora-adapter";
+import {
+  type ParsedLoraAdapter,
+  parseLoraAdapter,
+} from "@/lib/persona/lora-adapter";
 import { LoraMaiaRuntime } from "@/lib/persona/lora-runtime";
 import { STARTPOS_FEN } from "@/lib/persona/position";
 import type { MaiaModelVariant } from "@/lib/persona/types";
@@ -39,12 +42,13 @@ export type MaiaWorkerResponse =
       provider: MaiaWebProvider;
       loraActive: boolean;
     }
-  | { id: number; type: "adapter"; loraActive: boolean }
+  | { id: number; type: "adapter"; loraActive: boolean; provider: MaiaWebProvider }
   | { id: number; type: "prediction"; moves: Record<string, number> }
   | { id: number; type: "error"; error: string };
 
 let maia: Maia3 | null = null;
 let loadedVariant: MaiaModelVariant | null = null;
+let stockProvider: MaiaWebProvider = "wasm";
 let activeProvider: MaiaWebProvider = "wasm";
 let loraRuntime: LoraMaiaRuntime | null = null;
 let loraModelUrl: string | null = null;
@@ -108,8 +112,13 @@ async function initMaiaWithBestProvider(
   return { instance: wasmInstance, provider: "wasm" };
 }
 
-async function ensureLoraRuntime(): Promise<LoraMaiaRuntime> {
-  if (loraRuntime?.isLoaded()) return loraRuntime;
+async function ensureLoraRuntime(
+  initialAdapter: ParsedLoraAdapter,
+): Promise<LoraMaiaRuntime> {
+  if (loraRuntime?.isLoaded()) {
+    loraRuntime.setAdapter(initialAdapter);
+    return loraRuntime;
+  }
   if (!loraModelUrl || !ortWasmPath) {
     throw new Error("LoRA Maia-3 model URL is not configured.");
   }
@@ -119,6 +128,7 @@ async function ensureLoraRuntime(): Promise<LoraMaiaRuntime> {
     modelBytes,
     ortWasmPath,
     preferWebGpu: await hasWebGpuAdapter(),
+    adapter: initialAdapter,
   });
   loraRuntime = runtime;
   return runtime;
@@ -128,11 +138,13 @@ async function applyAdapter(adapterBytes: ArrayBuffer | null): Promise<boolean> 
   pendingAdapter = adapterBytes;
   if (!adapterBytes) {
     loraRuntime?.setAdapter(null);
+    activeProvider = stockProvider;
     return false;
   }
   const parsed = parseLoraAdapter(adapterBytes);
-  const runtime = await ensureLoraRuntime();
+  const runtime = await ensureLoraRuntime(parsed);
   runtime.setAdapter(parsed);
+  activeProvider = runtime.provider;
   return true;
 }
 
@@ -169,13 +181,16 @@ self.onmessage = async (event: MessageEvent<MaiaWorkerRequest>) => {
       );
       maia = instance;
       loadedVariant = msg.variant;
+      stockProvider = provider;
       activeProvider = provider;
 
       let loraActive = false;
-      if (pendingAdapter) {
+      if (msg.variant !== "23m") {
+        pendingAdapter = null;
+        loraRuntime?.setAdapter(null);
+      } else if (pendingAdapter) {
         try {
           loraActive = await applyAdapter(pendingAdapter);
-          if (loraRuntime) activeProvider = loraRuntime.provider;
         } catch (err) {
           console.warn("[EloTwin] LoRA adapter failed to load:", err);
           loraActive = false;
@@ -183,7 +198,7 @@ self.onmessage = async (event: MessageEvent<MaiaWorkerRequest>) => {
       }
 
       console.info(
-        `[EloTwin] Maia-3 (${msg.variant}) ready using ${provider.toUpperCase()}${
+        `[EloTwin] Maia-3 (${msg.variant}) ready using ${activeProvider.toUpperCase()}${
           loraActive ? " + LoRA" : ""
         }`,
       );
@@ -202,18 +217,17 @@ self.onmessage = async (event: MessageEvent<MaiaWorkerRequest>) => {
       let loraActive = false;
       try {
         loraActive = await applyAdapter(msg.adapterBytes);
-        if (loraActive && loraRuntime) {
-          activeProvider = loraRuntime.provider;
-        }
       } catch (err) {
         console.warn("[EloTwin] LoRA adapter failed to load:", err);
         loraRuntime?.setAdapter(null);
+        activeProvider = stockProvider;
         loraActive = false;
       }
       self.postMessage({
         id: msg.id,
         type: "adapter",
         loraActive,
+        provider: activeProvider,
       } satisfies MaiaWorkerResponse);
       return;
     }

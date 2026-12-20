@@ -3,8 +3,17 @@ import { dedupeAndOrderGames, TOTAL_GAME_CAP } from "@/lib/ingestion/filter";
 import { streamLichessGames } from "@/lib/ingestion/lichess";
 import type { NormalizedGame } from "@/lib/ingestion/types";
 import { extractClockProfile } from "@/lib/persona/clock";
-import { computePlatformElos, computeTargetElo } from "@/lib/persona/elo";
-import { extractStyleProfile } from "@/lib/persona/style";
+import {
+  computePlatformElos,
+  computeTargetElo,
+  ELO_RECENT_RATED_GAMES,
+  selectRecentRatedGames,
+} from "@/lib/persona/elo";
+import { recalibrateBlunderForElo } from "@/lib/persona/guardrail";
+import {
+  extractStyleProfile,
+  formatStyleSummary,
+} from "@/lib/persona/style";
 import type { OpeningTree, PersonaProfile } from "@/lib/persona/types";
 import { mergeOpeningTreeDelta } from "./opening-tree-codec";
 import {
@@ -124,56 +133,75 @@ export async function runTwinDeltaSync(
       );
       nextLastGameAtMs = newestPlayedAt;
 
-      const blendWeight = Math.min(
-        0.5,
-        newGames.length / Math.max(1, row.game_count + newGames.length),
-      );
-
-      const deltaTargetElo = computeTargetElo(newGames, nowMs);
-      const deltaPlatformElos = computePlatformElos(newGames, nowMs);
-      nextTargetElo = Math.round(
-        row.target_elo * (1 - blendWeight) + deltaTargetElo * blendWeight,
-      );
-      nextPlatformElos = {
-        chesscom: deltaPlatformElos.chesscom ?? row.platform_elos.chesscom,
-        lichess: deltaPlatformElos.lichess ?? row.platform_elos.lichess,
-      };
+      const ratedNewGames = selectRecentRatedGames(newGames);
+      if (ratedNewGames.length > 0) {
+        const eloBlendWeight = Math.min(
+          1,
+          ratedNewGames.length / ELO_RECENT_RATED_GAMES,
+        );
+        const deltaTargetElo = computeTargetElo(ratedNewGames, nowMs);
+        const deltaPlatformElos = computePlatformElos(ratedNewGames, nowMs);
+        nextTargetElo = Math.round(
+          row.target_elo * (1 - eloBlendWeight) +
+            deltaTargetElo * eloBlendWeight,
+        );
+        nextPlatformElos = {
+          chesscom: deltaPlatformElos.chesscom ?? row.platform_elos.chesscom,
+          lichess: deltaPlatformElos.lichess ?? row.platform_elos.lichess,
+        };
+      }
 
       if (newGames.length >= 20) {
+        const blendWeight = Math.min(
+          0.5,
+          newGames.length / Math.max(1, row.game_count + newGames.length),
+        );
         const deltaStyle = extractStyleProfile(newGames);
         const lerp = (a: number, b: number) =>
           a * (1 - blendWeight) + b * blendWeight;
-        nextStyle = {
-          aggression: lerp(row.style_profile.aggression, deltaStyle.aggression),
-          queenTradeRate: lerp(
-            row.style_profile.queenTradeRate,
-            deltaStyle.queenTradeRate,
+        const aggression = lerp(
+          row.style_profile.aggression,
+          deltaStyle.aggression,
+        );
+        const queenTradeRate = lerp(
+          row.style_profile.queenTradeRate,
+          deltaStyle.queenTradeRate,
+        );
+        const castlingSide = {
+          kingside: lerp(
+            row.style_profile.castlingSide.kingside,
+            deltaStyle.castlingSide.kingside,
           ),
-          castlingSide: {
-            kingside: lerp(
-              row.style_profile.castlingSide.kingside,
-              deltaStyle.castlingSide.kingside,
-            ),
-            queenside: lerp(
-              row.style_profile.castlingSide.queenside,
-              deltaStyle.castlingSide.queenside,
-            ),
-            uncastled: lerp(
-              row.style_profile.castlingSide.uncastled,
-              deltaStyle.castlingSide.uncastled,
-            ),
-          },
-          castlingTiming: {
-            early: lerp(
-              row.style_profile.castlingTiming.early,
-              deltaStyle.castlingTiming.early,
-            ),
-            late: lerp(
-              row.style_profile.castlingTiming.late,
-              deltaStyle.castlingTiming.late,
-            ),
-          },
-          summary: deltaStyle.summary,
+          queenside: lerp(
+            row.style_profile.castlingSide.queenside,
+            deltaStyle.castlingSide.queenside,
+          ),
+          uncastled: lerp(
+            row.style_profile.castlingSide.uncastled,
+            deltaStyle.castlingSide.uncastled,
+          ),
+        };
+        const castlingTiming = {
+          early: lerp(
+            row.style_profile.castlingTiming.early,
+            deltaStyle.castlingTiming.early,
+          ),
+          late: lerp(
+            row.style_profile.castlingTiming.late,
+            deltaStyle.castlingTiming.late,
+          ),
+        };
+        nextStyle = {
+          aggression,
+          queenTradeRate,
+          castlingSide,
+          castlingTiming,
+          summary: formatStyleSummary(
+            aggression,
+            queenTradeRate,
+            castlingSide,
+            castlingTiming,
+          ),
         };
 
         const deltaClock = extractClockProfile(newGames);
@@ -189,7 +217,7 @@ export async function runTwinDeltaSync(
       gameCount: nextGameCount,
       openingTree: mergedTree,
       style: nextStyle,
-      blunder: row.blunder_profile,
+      blunder: recalibrateBlunderForElo(row.blunder_profile, nextTargetElo),
       clock: nextClock,
     };
 

@@ -1,7 +1,7 @@
 import type { NormalizedGame } from "@/lib/ingestion/types";
 import { extractClockProfile } from "./clock";
 import { computePlatformElos, computeTargetElo } from "./elo";
-import { estimateInitialBlunderProfile } from "./guardrail";
+import { recalibrateBlunderForElo } from "./guardrail";
 import { buildOpeningTree } from "./opening-tree";
 import { extractStyleProfile } from "./style";
 import type { BlunderProfile, PersonaProfile } from "./types";
@@ -16,10 +16,7 @@ export function buildPersonaProfile(
   const openingTree = buildOpeningTree(games, nowMs);
   const style = extractStyleProfile(games);
   const clock = extractClockProfile(games);
-  const blunder =
-    existingBlunder?.isMeasured
-      ? existingBlunder
-      : estimateInitialBlunderProfile(targetElo);
+  const blunder = recalibrateBlunderForElo(existingBlunder, targetElo);
 
   return {
     targetElo,

@@ -15,6 +15,8 @@ export const BLUNDER_CP_THRESHOLD = 200;
 export const ENDGAME_MAX_PIECES = 7;
 export const FORCED_MATE_MAX_MOVES = 3;
 export const FORCED_MATE_MIN_ELO = 1200;
+const WINNING_CP_CLAMP = 900;
+const CP_EQUIV_WP_WEIGHT = 0.9;
 
 export function cpToWinProb(cp: number): number {
   const clamped = Math.max(-4000, Math.min(4000, cp));
@@ -134,6 +136,25 @@ export function sanitizeMeasuredBlunderProfile(input: {
   };
 }
 
+/**
+ * Keep Elo-derived guardrail knobs in sync whenever a twin's targetElo changes.
+ */
+export function recalibrateBlunderForElo(
+  blunder: BlunderProfile | null | undefined,
+  targetElo: number,
+): BlunderProfile {
+  if (!blunder || !blunder.isMeasured) {
+    return estimateInitialBlunderProfile(targetElo);
+  }
+  const resanitized = sanitizeMeasuredBlunderProfile({
+    blunderRate: blunder.blunderRate,
+    acpl: blunder.acpl,
+    sampleMoves: blunder.sampleMoves,
+    targetElo,
+  });
+  return resanitized ?? estimateInitialBlunderProfile(targetElo);
+}
+
 export interface SoftFilterResult {
   probabilities: Record<string, number>;
   cpLossByUci: Record<string, number>;
@@ -161,6 +182,10 @@ export function applySoftFilter(
   }
 
   const bestWp = cpToWinProb(bestScoreCp);
+  const clampedBestCp = Math.max(
+    -WINNING_CP_CLAMP,
+    Math.min(WINNING_CP_CLAMP, bestScoreCp),
+  );
   const cpLossByUci: Record<string, number> = {};
   const wpLossByUci: Record<string, number> = {};
   const evaluated: Array<{
@@ -174,7 +199,18 @@ export function applySoftFilter(
     const score = evalCpByUci[uci];
     if (typeof score === "number" && Number.isFinite(score)) {
       const cpLoss = Math.max(0, bestScoreCp - score);
-      const wpLoss = Math.max(0, bestWp - cpToWinProb(score));
+      const rawWpLoss = Math.max(0, bestWp - cpToWinProb(score));
+      const clampedScoreCp = Math.max(
+        -WINNING_CP_CLAMP,
+        Math.min(WINNING_CP_CLAMP, score),
+      );
+      const clampedCpLoss = Math.max(0, clampedBestCp - clampedScoreCp);
+      // In already-winning or losing positions, sigmoid win-prob saturates near
+      // 0/1 and stops penalizing missed free pieces; backstop with a capped
+      // equal-position equivalent loss so big tactical drops still register.
+      const cpEquivWpLoss =
+        (0.5 - cpToWinProb(-clampedCpLoss)) * CP_EQUIV_WP_WEIGHT;
+      const wpLoss = Math.max(rawWpLoss, cpEquivWpLoss);
       cpLossByUci[uci] = cpLoss;
       wpLossByUci[uci] = wpLoss;
       evaluated.push({ uci, prob, cpLoss, wpLoss });

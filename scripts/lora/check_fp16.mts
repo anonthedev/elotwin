@@ -7,8 +7,8 @@ async function run(modelPath: string, tokens: Float32Array, adapter: ReturnType<
   const sess = await ort.InferenceSession.create(modelPath);
   const feeds: Record<string, ort.Tensor> = {
     tokens: new ort.Tensor("float32", tokens, [1, 64, 96]),
-    self_elo: new ort.Tensor("int64", BigInt64Array.from([2600n]), [1]),
-    oppo_elo: new ort.Tensor("int64", BigInt64Array.from([2600n]), [1]),
+    self_elo: new ort.Tensor("int64", BigInt64Array.from([BigInt(2600)]), [1]),
+    oppo_elo: new ort.Tensor("int64", BigInt64Array.from([BigInt(2600)]), [1]),
   };
   for (const [name, tensor] of Object.entries(adapter.tensors)) {
     feeds[name] = new ort.Tensor("float32", tensor.data, tensor.shape);
