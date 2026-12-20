@@ -234,6 +234,31 @@ export async function saveTwinSnapshot(
   return true;
 }
 
+export async function updateTwinElos(
+  twinKey: string,
+  targetElo: number,
+  platformElos: PlatformEloSummary,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+
+  const { error } = await supabase
+    .from("twins")
+    .update({
+      target_elo: Math.round(targetElo),
+      platform_elos: platformElos,
+      updated_at: new Date(nowMs).toISOString(),
+    })
+    .eq("twin_key", twinKey);
+
+  if (error) {
+    console.warn("[EloTwin] Twin Elo update failed:", error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function touchTwinAccess(
   twinKey: string,
   currentPlayCount: number,

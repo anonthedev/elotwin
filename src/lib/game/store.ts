@@ -44,6 +44,7 @@ export interface EloTwinStoreState {
   games: NormalizedGame[];
   cachedProfile: PersonaProfile | null;
   loadedFromCache: boolean;
+  loraAvailable: boolean;
   warnings: PlatformWarning[];
   notices: string[];
   errors: string[];
@@ -140,6 +141,7 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
   games: [],
   cachedProfile: null,
   loadedFromCache: false,
+  loraAvailable: false,
   warnings: [],
   notices: [],
   errors: [],
@@ -168,6 +170,7 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
       games,
       cachedProfile: null,
       loadedFromCache: false,
+      loraAvailable: false,
       warnings: [],
       notices: [],
       errors: [],
@@ -188,6 +191,7 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
         games: [],
         cachedProfile: null,
         loadedFromCache: false,
+        loraAvailable: false,
         warnings: [],
         notices: [],
         errors: [EMPTY_INPUT_ERROR],
@@ -210,6 +214,7 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
       games: [],
       cachedProfile: null,
       loadedFromCache: false,
+      loraAvailable: false,
       warnings: [],
       notices: [],
       errors: [],
@@ -255,11 +260,13 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
           const payload = (await cacheRes.json()) as {
             hit?: boolean;
             profile?: PersonaProfile;
+            meta?: { loraAvailable?: boolean };
           };
           if (payload.hit && payload.profile && isCurrent()) {
             set({
               cachedProfile: payload.profile,
               loadedFromCache: true,
+              loraAvailable: Boolean(payload.meta?.loraAvailable),
               isInitialLoading: false,
               isSyncingMore: false,
             });
@@ -627,6 +634,7 @@ export const useEloTwinStore = create<EloTwinStoreState>((set, get) => ({
       games: [],
       cachedProfile: null,
       loadedFromCache: false,
+      loraAvailable: false,
       warnings: [],
       notices: [],
       errors: [],

@@ -66,7 +66,9 @@ export interface MaiaBackend {
     selfElo: number,
     priorMoves?: string[],
   ): Promise<Record<string, number>>;
+  setAdapter?(adapterBytes: ArrayBuffer | null): Promise<boolean>;
   getProvider?(): MaiaWebProvider | null;
+  isLoraActive?(): boolean;
   dispose(): void;
 }
 
@@ -178,6 +180,15 @@ export class PersonaEngineController {
 
   getMaiaProvider(): MaiaWebProvider | null {
     return this.maia.getProvider?.() ?? null;
+  }
+
+  isLoraActive(): boolean {
+    return this.maia.isLoraActive?.() ?? false;
+  }
+
+  async setLoraAdapter(adapterBytes: ArrayBuffer | null): Promise<boolean> {
+    if (!this.maia.setAdapter) return false;
+    return await this.maia.setAdapter(adapterBytes);
   }
 
   getSessionHistory(): SessionRepeatHistory {
@@ -478,6 +489,7 @@ export class PersonaEngineController {
 class WorkerMaiaBackend implements MaiaBackend {
   private worker: Worker | null = null;
   private provider: MaiaWebProvider | null = null;
+  private loraActive = false;
   private nextId = 1;
   private pending = new Map<
     number,
@@ -515,18 +527,24 @@ class WorkerMaiaBackend implements MaiaBackend {
   private request(
     payload:
       | Omit<Extract<MaiaWorkerRequest, { type: "init" }>, "id">
+      | Omit<Extract<MaiaWorkerRequest, { type: "setAdapter" }>, "id">
       | Omit<Extract<MaiaWorkerRequest, { type: "predict" }>, "id">,
+    transfer?: Transferable[],
   ): Promise<MaiaWorkerResponse> {
     const worker = this.ensureWorker();
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      worker.postMessage({ id, ...payload } as MaiaWorkerRequest);
+      worker.postMessage({ id, ...payload } as MaiaWorkerRequest, transfer ?? []);
     });
   }
 
   getProvider(): MaiaWebProvider | null {
     return this.provider;
+  }
+
+  isLoraActive(): boolean {
+    return this.loraActive;
   }
 
   async init(variant: MaiaModelVariant): Promise<void> {
@@ -535,12 +553,33 @@ class WorkerMaiaBackend implements MaiaBackend {
       type: "init",
       variant,
       modelUrl: urls.maiaModelUrl(variant),
+      loraModelUrl: urls.loraModelUrl,
       ortWasmPath: urls.ortWasmPath,
     });
     if (res.type !== "ready") {
       throw new Error("Unexpected Maia worker response.");
     }
     this.provider = res.provider;
+    this.loraActive = res.loraActive;
+  }
+
+  async setAdapter(adapterBytes: ArrayBuffer | null): Promise<boolean> {
+    const transfer = adapterBytes ? [adapterBytes] : [];
+    const res = await this.request(
+      {
+        type: "setAdapter",
+        adapterBytes,
+      },
+      transfer,
+    );
+    if (res.type !== "adapter") {
+      throw new Error("Unexpected Maia worker adapter response.");
+    }
+    this.loraActive = res.loraActive;
+    if (res.loraActive) {
+      this.provider = this.provider;
+    }
+    return res.loraActive;
   }
 
   async predict(

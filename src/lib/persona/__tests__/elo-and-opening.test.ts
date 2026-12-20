@@ -47,19 +47,42 @@ function makeGame(overrides: Partial<NormalizedGame> = {}): NormalizedGame {
 }
 
 describe("target Elo and opening tree", () => {
-  it("converts Chess.com ratings to Maia-3 Lichess Elo scale, computes recency-weighted median target Elo, and clamps to 600-2600", () => {
+  it("converts Chess.com ratings to Maia-3 Lichess Elo scale, computes target Elo from the last 25 rated games, and clamps to 600-2600", () => {
     expect(convertToLichessScale(1200, "chesscom")).toBe(1500);
     expect(convertToLichessScale(1500, "lichess")).toBe(1500);
     expect(convertToLichessScale(3000, "lichess")).toBe(2600);
     expect(convertToLichessScale(100, "lichess")).toBe(600);
 
-    // Recent 1200 Chess.com (= 1500 Lichess) games outweigh old 2200 Lichess games.
     const games: NormalizedGame[] = [
-      makeGame({ id: "old1", platform: "lichess", playerElo: 2200, playedAt: NOW_MS - 540 * DAY_MS }),
-      makeGame({ id: "old2", platform: "lichess", playerElo: 2200, playedAt: NOW_MS - 540 * DAY_MS }),
-      makeGame({ id: "new1", platform: "chesscom", playerElo: 1200, playedAt: NOW_MS }),
+      ...Array.from({ length: 30 }, (_, i) =>
+        makeGame({
+          id: `old-${i}`,
+          platform: "lichess",
+          playerElo: 2200,
+          playedAt: NOW_MS - (40 + i) * DAY_MS,
+        }),
+      ),
+      ...Array.from({ length: 25 }, (_, i) =>
+        makeGame({
+          id: `new-${i}`,
+          platform: "chesscom",
+          playerElo: 1200,
+          playedAt: NOW_MS - i * DAY_MS,
+        }),
+      ),
+      makeGame({
+        id: "casual-recent",
+        platform: "lichess",
+        playerElo: 900,
+        rated: false,
+        playedAt: NOW_MS,
+      }),
     ];
     expect(computeTargetElo(games, NOW_MS)).toBe(1500);
+    expect(computePlatformElos(games, NOW_MS)).toEqual({
+      chesscom: 1200,
+      lichess: null,
+    });
 
     // Clamping bounds check.
     expect(

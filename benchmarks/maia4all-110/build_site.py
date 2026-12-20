@@ -25,6 +25,8 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"
 BASELINE_DIR = BASE_DIR.parent / "baseline"
+FULLGAME_SUMMARY = BASE_DIR.parent / "fullgame-55" / "results" / "summary_stats.json"
+PAPER_URL = "https://github.com/anonthedev/elotwin/blob/main/paper/main.pdf"
 L40S_USD_PER_HOUR = 1.95
 
 # Official Maia4All released & paper baselines from .cache/maia4all/RESULTS.md
@@ -168,8 +170,8 @@ def build_payload() -> dict[str, Any]:
         ("stock_book", "+ Opening Tree ($0)"),
         ("personal_emb", "PersonalEmb"),
         ("personal_emb_book", "PersonalEmb + Book"),
-        ("kl_lora", "KL-LoRA r=8"),
-        ("kl_lora_book", "KL-LoRA r=8 + Book"),
+        ("kl_lora", "LoRA r=8"),
+        ("kl_lora_book", "LoRA r=8 + Book"),
     ]
 
     # Table 1 scaling across M
@@ -203,6 +205,98 @@ def build_payload() -> dict[str, Any]:
                 mc = macro(bps, mkey, None if mkey == "stock" else "100000")
                 table2[name][bname] = [round(mc["top1"], 4), round(mc["ppl"], 4), round(mc["top3"], 4)]
 
+    # Same-backbone Maia-2 LoRA control, all 110 players. Report β = 0.
+    maia2 = json.loads((RESULTS_DIR / "maia2-lora-full-110.json").read_text())
+    m2ps = maia2["players"]
+
+    def m2_macro(beta: str, prefix: str, phase: str = "overall") -> dict[str, float]:
+        vals = [p["by_prefix"][prefix]["by_beta"][beta]["val_selected"][phase] for p in m2ps]
+        n = len(vals)
+        return {
+            "top1": sum(v["top1"] for v in vals) / n,
+            "top3": sum(v["top3"] for v in vals) / n,
+            "ppl": sum(v["perplexity"] for v in vals) / n,
+        }
+
+    table1["Maia-2 LoRA r=8"] = {}
+    for pfx in PREFIXES:
+        mc = m2_macro("0.0", pfx)
+        table1["Maia-2 LoRA r=8"][pfx] = [round(mc["top1"], 4), round(mc["ppl"], 4), round(mc["top3"], 4)]
+
+    m2_bands = {
+        "skilled": [p for p in m2ps if p["player_elo"] < 1600],
+        "advanced": [p for p in m2ps if 1600 <= p["player_elo"] < 2000],
+        "master": [p for p in m2ps if p["player_elo"] >= 2000],
+        "overall": m2ps,
+    }
+    table2["Maia-2 LoRA r=8"] = {}
+    for bname, bps in m2_bands.items():
+        vals = [p["by_prefix"]["100000"]["by_beta"]["0.0"]["val_selected"]["overall"] for p in bps]
+        n = len(vals)
+        table2["Maia-2 LoRA r=8"][bname] = [
+            round(sum(v["top1"] for v in vals) / n, 4),
+            round(sum(v["perplexity"] for v in vals) / n, 4),
+            round(sum(v["top3"] for v in vals) / n, 4),
+        ]
+
+    n2 = len(m2ps)
+    maia2_control = {
+        "prefixes": PREFIXES,
+        "stock_ours": [
+            round(sum(p["stock"]["overall"]["top1"] for p in m2ps) / n2, 4),
+            round(sum(p["stock"]["overall"]["perplexity"] for p in m2ps) / n2, 4),
+        ],
+        "prototype": {pfx: MAIA4ALL_TABLE1["Maia4All-Prototype (released)"][pfx] for pfx in PREFIXES},
+        "lora_b0": {
+            pfx: [round(m2_macro("0.0", pfx)["top1"], 4), round(m2_macro("0.0", pfx)["ppl"], 4)]
+            for pfx in PREFIXES
+        },
+        "lora_b02": {
+            pfx: [round(m2_macro("0.2", pfx)["top1"], 4), round(m2_macro("0.2", pfx)["ppl"], 4)]
+            for pfx in PREFIXES
+        },
+        "bands_b0": table2["Maia-2 LoRA r=8"],
+        "ply31_stock": [
+            round(sum(p["stock"]["ply_31_plus"]["top1"] for p in m2ps) / n2, 4),
+            round(sum(p["stock"]["ply_31_plus"]["perplexity"] for p in m2ps) / n2, 4),
+        ],
+        "ply31_lora": [
+            round(m2_macro("0.0", "100000", "ply_31_plus")["top1"], 4),
+            round(m2_macro("0.0", "100000", "ply_31_plus")["ppl"], 4),
+        ],
+        "wins_vs_stock": sum(
+            1
+            for p in m2ps
+            if p["by_prefix"]["100000"]["by_beta"]["0.0"]["val_selected"]["overall"]["top1"]
+            > p["stock"]["overall"]["top1"]
+        ),
+    }
+
+    kl = json.loads((RESULTS_DIR / "maia3-23m-kl-ablation-11p.json").read_text())
+    kl_ps = kl["players"]
+    kl_prefixes = [str(x) for x in kl["prefixes"]]
+    nkl = len(kl_ps)
+    kl_rows = []
+    for beta in kl["betas"]:
+        bkey = str(beta)
+        row: dict[str, Any] = {"beta": beta, "by_m": {}}
+        for pfx in kl_prefixes:
+            vals = [p["by_prefix"][pfx]["by_beta"][bkey]["val_selected"]["overall"] for p in kl_ps]
+            row["by_m"][pfx] = [
+                round(sum(v["top1"] for v in vals) / nkl, 4),
+                round(sum(v["perplexity"] for v in vals) / nkl, 4),
+            ]
+        kl_rows.append(row)
+    kl_sweep = {
+        "n": nkl,
+        "prefixes": kl_prefixes,
+        "stock": [
+            round(sum(p["stock"]["overall"]["top1"] for p in kl_ps) / nkl, 4),
+            round(sum(p["stock"]["overall"]["perplexity"] for p in kl_ps) / nkl, 4),
+        ],
+        "rows": kl_rows,
+    }
+
     # 11-bin rating breakdown at M=100,000
     bins_out = []
     for label, lo, hi in ELO_BINS:
@@ -225,8 +319,8 @@ def build_payload() -> dict[str, Any]:
             ("stock", f"Stock Maia-3 {m}"),
             ("stock_book", f"Maia-3 {m} + Book ($0)"),
             ("personal_emb", f"Maia-3 {m} PersonalEmb"),
-            ("kl_lora", f"Maia-3 {m} KL-LoRA r=8"),
-            ("kl_lora_book", f"Maia-3 {m} KL-LoRA r=8 + Book"),
+            ("kl_lora", f"Maia-3 {m} LoRA r=8"),
+            ("kl_lora_book", f"Maia-3 {m} LoRA r=8 + Book"),
         ]:
             early = macro(ps, mkey, None if mkey == "stock" else "100000", "ply_11_30")
             late = macro(ps, mkey, None if mkey == "stock" else "100000", "ply_31_plus")
@@ -244,14 +338,14 @@ def build_payload() -> dict[str, Any]:
 
     # Paired bootstrap CIs
     ci_specs = [
-        ("79m KL-LoRA r=8 vs Stock 79m", "79m", "kl_lora", "stock", "100000", "overall"),
-        ("79m KL-LoRA r=8 vs PersonalEmb", "79m", "kl_lora", "personal_emb", "100000", "overall"),
-        ("79m KL-LoRA (ply ≥ 31 only) vs Stock", "79m", "kl_lora", "stock", "100000", "ply_31_plus"),
-        ("79m KL-LoRA @ M=20k vs Stock", "79m", "kl_lora", "stock", "20000", "overall"),
-        ("23m KL-LoRA r=8 vs Stock 23m", "23m", "kl_lora", "stock", "100000", "overall"),
-        ("23m KL-LoRA (ply ≥ 31 only) vs Stock", "23m", "kl_lora", "stock", "100000", "ply_31_plus"),
-        ("23m KL-LoRA vs Stock 79m (cross-size)", "cross_23_vs_79s", "kl_lora", "stock", "100000", "overall"),
-        ("79m KL-LoRA vs 23m KL-LoRA", "cross_79_vs_23", "kl_lora", "kl_lora", "100000", "overall"),
+        ("79m LoRA r=8 vs Stock 79m", "79m", "kl_lora", "stock", "100000", "overall"),
+        ("79m LoRA r=8 vs PersonalEmb", "79m", "kl_lora", "personal_emb", "100000", "overall"),
+        ("79m LoRA (ply ≥ 31 only) vs Stock", "79m", "kl_lora", "stock", "100000", "ply_31_plus"),
+        ("79m LoRA @ M=20k vs Stock", "79m", "kl_lora", "stock", "20000", "overall"),
+        ("23m LoRA r=8 vs Stock 23m", "23m", "kl_lora", "stock", "100000", "overall"),
+        ("23m LoRA (ply ≥ 31 only) vs Stock", "23m", "kl_lora", "stock", "100000", "ply_31_plus"),
+        ("23m LoRA vs Stock 79m (cross-size)", "cross_23_vs_79s", "kl_lora", "stock", "100000", "overall"),
+        ("79m LoRA vs 23m LoRA", "cross_79_vs_23", "kl_lora", "kl_lora", "100000", "overall"),
     ]
     boot_rows = []
     p23_map = {p["player_id"]: p for p in d23["players"]}
@@ -336,58 +430,66 @@ def build_payload() -> dict[str, Any]:
             "per_m": per_m,
         }
 
-    # Full-game 5-player benchmark (plies 1-30 intact, loaded directly from baseline JSONs)
-    m4_json = json.loads((BASELINE_DIR / "maia4all-results.json").read_text())
-    a23_json = json.loads((BASELINE_DIR / "maia3-23m-adapt-results.json").read_text())
-    a79_json = json.loads((BASELINE_DIR / "maia3-79m-adapt-results.json").read_text())
+    # Full-game 55-player benchmark with plies 1-10 intact.
+    fg_json = json.loads(FULLGAME_SUMMARY.read_text())
 
     def _agg_row(name: str, agg_obj: dict[str, Any], cost: str, tier: str) -> dict[str, Any]:
         return {
             "name": name,
             "open_t1": round(agg_obj["opening"]["top1"] * 100, 1),
             "open_ppl": round(agg_obj["opening"]["perplexity"], 2),
-            "late_t1": round(agg_obj["middlegame"]["top1"] * 100, 1),
-            "late_ppl": round(agg_obj["middlegame"]["perplexity"], 2),
-            "ov_t1": round(agg_obj["overall"]["top1"] * 100, 1),
-            "ov_t3": round(agg_obj["overall"]["top3"] * 100, 1),
-            "ov_ppl": round(agg_obj["overall"]["perplexity"], 2),
+            "late_t1": round(agg_obj["ply_31_plus"]["top1"] * 100, 1),
+            "late_ppl": round(agg_obj["ply_31_plus"]["perplexity"], 2),
+            "ov_t1": round(agg_obj["overall"]["top1"] * 100, 2),
+            "ov_t3": round(agg_obj["overall"]["top3"] * 100, 2),
+            "ov_ppl": round(agg_obj["overall"]["perplexity"], 3),
+            "ply_1_10": round(agg_obj["ply_1_10"]["top1"] * 100, 2),
             "cost": cost,
             "tier": tier,
         }
 
-    m4_by_lbl = {p["label"]: p for p in m4_json["players"]}
-    a23_by_lbl = {p["label"]: p for p in a23_json["players"]}
-    a79_by_lbl = {p["label"]: p for p in a79_json["players"]}
-
-    fg_players = []
-    for p79 in a79_json["players"]:
-        lbl = p79["label"]
-        short_name = lbl.split("(")[0].strip()
-        platform = "Chess.com" if "Chess.com" in lbl else "Lichess"
-        pm4 = m4_by_lbl[lbl]
-        p23 = a23_by_lbl[lbl]
-        fg_players.append({
-            "name": short_name,
-            "platform": platform,
-            "elo": p79["targetElo"],
-            "maia4all_ov": [round(pm4["maia4AllPrototype"]["overall"]["top1"] * 100, 1), round(pm4["maia4AllPrototype"]["overall"]["perplexity"], 2)],
-            "stock79_ov": [round(p79["stock"]["overall"]["top1"] * 100, 1), round(p79["stock"]["overall"]["perplexity"], 2)],
-            "free23_ov": [round(p23["stockPlusBook"]["overall"]["top1"] * 100, 1), round(p23["stockPlusBook"]["overall"]["perplexity"], 2)],
-            "lora79_ov": [round(p79["loraPlusBook"]["overall"]["top1"] * 100, 1), round(p79["loraPlusBook"]["overall"]["perplexity"], 2)],
-            "stock79_late": [round(p79["stock"]["middlegame"]["top1"] * 100, 1), round(p79["stock"]["middlegame"]["perplexity"], 2)],
-            "lora79_late": [round(p79["loraPlusBook"]["middlegame"]["top1"] * 100, 1), round(p79["loraPlusBook"]["middlegame"]["perplexity"], 2)],
-        })
-
+    m23 = fg_json["models"]["23m"]["macro"]
+    m79 = fg_json["models"]["79m"]["macro"]
     full_game = {
         "systems": [
-            _agg_row("Maia-2 (Stock)", m4_json["aggregate"]["maia2Stock"], "$0", "baseline"),
-            _agg_row("Maia4All-Prototype (TMLR 2026)", m4_json["aggregate"]["maia4AllPrototype"], "~3.5m GPU", "competitor"),
-            _agg_row("Stock Maia-3 23m", a23_json["aggregate"]["stock"], "$0", "stock"),
-            _agg_row("EloTwin Free (23m + Opening Tree)", a23_json["aggregate"]["stockPlusBook"], "$0 browser", "elotwin_free"),
-            _agg_row("EloTwin Standard (23m KL-LoRA + Book)", a23_json["aggregate"]["loraPlusBook"], "~$0.02 / 430 KB", "elotwin_23"),
-            _agg_row("EloTwin Pro (79m KL-LoRA + Book)", a79_json["aggregate"]["loraPlusBook"], "~$0.05 / 854 KB", "elotwin_79"),
+            _agg_row("Stock Maia-3 23m", m23["stock"], "$0", "stock"),
+            _agg_row("Stock Maia-3 23m + Opening Tree", m23["stockPlusBook"], "$0 browser", "elotwin_free"),
+            _agg_row("Maia-3 23m LoRA", m23["lora"], "~$0.02 / 430 KB", "elotwin_23"),
+            _agg_row("Maia-3 23m LoRA + Book", m23["loraPlusBook"], "~$0.02 / 430 KB", "elotwin_23"),
+            _agg_row("Stock Maia-3 79m", m79["stock"], "$0", "stock"),
+            _agg_row("Stock Maia-3 79m + Opening Tree", m79["stockPlusBook"], "$0 browser", "elotwin_free"),
+            _agg_row("Maia-3 79m LoRA", m79["lora"], "~$0.05 / 854 KB", "elotwin_79"),
+            _agg_row("Maia-3 79m LoRA + Book", m79["loraPlusBook"], "~$0.05 / 854 KB", "elotwin_79"),
         ],
-        "players": fg_players,
+        "phases": [
+            {
+                "name": "Stock 79m",
+                "values": [
+                    round(m79["stock"]["ply_1_10"]["top1"] * 100, 2),
+                    round(m79["stock"]["ply_11_20"]["top1"] * 100, 2),
+                    round(m79["stock"]["ply_21_30"]["top1"] * 100, 2),
+                    round(m79["stock"]["ply_31_plus"]["top1"] * 100, 2),
+                ],
+            },
+            {
+                "name": "Stock 79m + book",
+                "values": [
+                    round(m79["stockPlusBook"]["ply_1_10"]["top1"] * 100, 2),
+                    round(m79["stockPlusBook"]["ply_11_20"]["top1"] * 100, 2),
+                    round(m79["stockPlusBook"]["ply_21_30"]["top1"] * 100, 2),
+                    round(m79["stockPlusBook"]["ply_31_plus"]["top1"] * 100, 2),
+                ],
+            },
+            {
+                "name": "79m LoRA + book",
+                "values": [
+                    round(m79["loraPlusBook"]["ply_1_10"]["top1"] * 100, 2),
+                    round(m79["loraPlusBook"]["ply_11_20"]["top1"] * 100, 2),
+                    round(m79["loraPlusBook"]["ply_21_30"]["top1"] * 100, 2),
+                    round(m79["loraPlusBook"]["ply_31_plus"]["top1"] * 100, 2),
+                ],
+            },
+        ],
     }
 
     return {
@@ -399,6 +501,8 @@ def build_payload() -> dict[str, Any]:
         "players": players_explorer,
         "econ": econ,
         "full_game": full_game,
+        "maia2_control": maia2_control,
+        "kl_sweep": kl_sweep,
     }
 
 
@@ -408,7 +512,7 @@ HTML_TEMPLATE = r"""<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>EloTwin Research — State of the Art in Personalized Chess AI</title>
-  <meta name="description" content="Benchmark report: EloTwin KL-regularized LoRA on Maia-3 vs Maia4All across 110 unseen players (225,280 moves) and full-game evaluation." />
+  <meta name="description" content="Benchmark report: EloTwin rank-8 LoRA on Maia-3 vs Maia4All across 110 unseen players (225,280 moves), Maia-2 control, KL sweep, and full-game evaluation." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1032,8 +1136,10 @@ HTML_TEMPLATE = r"""<!doctype html>
         <a href="#table2">Skill Bands</a>
         <a href="#players">All 110 Players</a>
         <a href="#fullgame">Full Games</a>
+        <a href="#ablations">Ablations</a>
         <a href="#architecture">How It Works</a>
         <a href="#economics">Economics</a>
+        <a href="https://github.com/anonthedev/elotwin/blob/main/paper/main.pdf">Paper</a>
       </div>
       <button class="theme-btn" id="themeToggle" type="button">☀ Light</button>
     </div>
@@ -1048,15 +1154,17 @@ HTML_TEMPLATE = r"""<!doctype html>
       </div>
       <h1>How EloTwin Sets a New <em>State of the Art</em> in Personalized Chess AI</h1>
       <p class="hero-sub">
-        We evaluated EloTwin's <strong>KL-Regularized LoRA + Bayesian Opening Tree</strong> on Maia-3 head-to-head against
+        We evaluated EloTwin's <strong>rank-8 LoRA + Bayesian Opening Tree</strong> on Maia-3 head-to-head against
         <strong>Maia-2</strong>, <strong>Maia4All-Strength</strong>, and <strong>Maia4All-Prototype (TMLR 2026)</strong> on their own
-        official 110-player unseen benchmark cohort (735–2413 Elo) — plus a 32,876-move real full-game benchmark.
-        Every single player improved. Zero test leakage. Under 2 cents per user to train.
+        official 110-player unseen benchmark cohort (735–2413 Elo) — plus a 55-player full-game benchmark with 378,013 held-out moves.
+        The same adapter on Maia-2 reaches <strong>55.32%</strong> at <code>M = 100,000</code>. A KL sweep shows the accuracy comes from LoRA.
+        Every Maia4All player improved. Zero test leakage. Under 2 cents per user to train.
+        <a href="https://github.com/anonthedev/elotwin/blob/main/paper/main.pdf">Read the paper</a>.
       </p>
 
       <div class="kpis">
         <div class="kpi">
-          <div class="kpi-label">New SOTA (79m KL-LoRA + Book)</div>
+          <div class="kpi-label">New SOTA (79m LoRA + Book)</div>
           <div class="kpi-num">58.21% <span class="unit">/ 3.511</span></div>
           <div class="kpi-delta">+3.78 pp &amp; -0.547 ppl vs Maia4All</div>
           <div class="kpi-note">Top-3: 85.07% · Master ≥2000: 62.17%</div>
@@ -1069,7 +1177,7 @@ HTML_TEMPLATE = r"""<!doctype html>
         </div>
         <div class="kpi">
           <div class="kpi-label">System Crossover vs Maia4All</div>
-          <div class="kpi-num">M = 800 <span class="unit">(~25 games)</span></div>
+          <div class="kpi-num">M = 800 <span class="unit">(~34 games)</span></div>
           <div class="kpi-delta">54.83% / 3.957 beats Maia4All @ 100k</div>
           <div class="kpi-note">Maia-3 base + 0.76 pp LoRA lift (scales to +4.10 pp)</div>
         </div>
@@ -1124,14 +1232,14 @@ HTML_TEMPLATE = r"""<!doctype html>
 
         <div class="card pillar highlight">
           <span class="pillar-tag tag-win">3 · EloTwin Architecture</span>
-          <h3>Opening Tree + KL-LoRA on Maia-3</h3>
+          <h3>Opening Tree + LoRA on Maia-3</h3>
           <p>
             Pairs a <strong>$0 Bayesian Opening Tree</strong> (for exact early repertoire memory) with a
-            <strong>rank-8 LoRA</strong> adapter trained under a fixed KL anchor (<code>β = 0.2</code>) and
-            chronological validation early stopping with automatic Stock fallback.
+            <strong>rank-8 LoRA</strong> adapter and chronological validation early stopping with automatic Stock fallback.
+            The 110-player Maia-3 tables use <code>β = 0.2</code>; the completed sweep shows <code>β = 0</code> matches that accuracy.
           </p>
           <div class="pillar-stat">
-            110-player SOTA: <strong>58.21% / 3.511</strong> · Full games: <strong>61.7% / 3.18</strong>
+            110-player result: <strong>58.21% / 3.511</strong> · Full games: <strong>61.42% / 3.227</strong>
           </div>
         </div>
       </div>
@@ -1171,7 +1279,7 @@ HTML_TEMPLATE = r"""<!doctype html>
           <div class="callout-icon">⚡</div>
           <div>
             <strong>System-Level Crossover at M = 800 (~25 games):</strong> At <code>M = 800</code> moves,
-            EloTwin <code>79m KL-LoRA</code> reaches <strong>54.83% / 3.957</strong> — already ahead of
+            EloTwin <code>79m LoRA</code> reaches <strong>54.83% / 3.957</strong> — already ahead of
             <code>Maia4All-Prototype</code> at <strong>100,000 moves</strong> (<code>54.43% / 4.058</code>).
             At <code>M = 800</code>, that lead combines Maia-3's stronger base (<code>+1.87 pp</code> over Maia-2)
             with <code>+0.76 pp</code> of LoRA adaptation; as history grows to <code>M = 100,000</code>, LoRA's own
@@ -1225,7 +1333,7 @@ HTML_TEMPLATE = r"""<!doctype html>
           <div>
             <strong>Massive Master-Tier Breakthrough:</strong> On players rated <strong>≥2000 Elo</strong>,
             <code>Maia4All-Prototype</code> stalls at <strong>55.32% / 3.934</strong> (actually lower than its 1600–1999 score).
-            EloTwin <code>79m KL-LoRA + Book</code> surges to <strong>62.17% / 3.028</strong> — a staggering
+            EloTwin <code>79m LoRA + Book</code> surges to <strong>62.17% / 3.028</strong> — a staggering
             <strong>+6.85 percentage point</strong> accuracy lead and <strong>-0.906 perplexity</strong> drop.
           </div>
         </div>
@@ -1269,8 +1377,8 @@ HTML_TEMPLATE = r"""<!doctype html>
       <div class="card chart-card">
         <div class="chart-top">
           <div>
-            <h3 class="chart-title" id="plChartTitle">Per-Player Top-1 Lift: KL-LoRA r=8 vs Stock Maia-3 79m (M = 100,000)</h3>
-            <p class="chart-sub" id="plChartSub">Each vertical segment shows one unseen player's jump from Stock (muted dot) to KL-LoRA (highlighted dot). Hover any player to inspect.</p>
+            <h3 class="chart-title" id="plChartTitle">Per-Player Top-1 Lift: LoRA r=8 vs Stock Maia-3 79m (M = 100,000)</h3>
+            <p class="chart-sub" id="plChartSub">Each vertical segment shows one unseen player's jump from Stock (muted dot) to LoRA (highlighted dot). Hover any player to inspect.</p>
           </div>
           <div class="font-mono" id="plWinSummary" style="font-size:13px; color:var(--felt-bright); font-weight:700;"></div>
         </div>
@@ -1305,12 +1413,11 @@ HTML_TEMPLATE = r"""<!doctype html>
       <div class="sec-head">
         <div>
           <div class="sec-num">05 / Real Full-Game Benchmark (Plies 1–30 Intact)</div>
-          <h2 class="sec-title">What Happens on Real Unstripped Games: Up to 66.5% Top-1</h2>
+          <h2 class="sec-title">What Happens on Real Unstripped Games: 61.42% Top-1</h2>
           <p class="sec-desc">
-            Because Maia4All discards moves 1–5, it hides 70%+ of a player's opening repertoire.
-            On our 5-player full-PGN chronological benchmark (<strong>32,876 unseen moves</strong> across
-            <code>anonthedev</code>, <code>thibault</code>, <code>EricRosen</code>, <code>GothamChess</code>, and <code>Hikaru</code>),
-            EloTwin's Opening Tree and KL-LoRA stack together — even the <strong>$0 Free Browser Tier</strong> beats Maia4All by <strong>+9.4 pp</strong>.
+            Because Maia4All discards plies 1–10, it hides the positions where a player repeats an opening repertoire most often.
+            On the 55-player full-game cohort (<strong>378,013 unseen moves</strong>), stock Maia-3 79m scores <strong>56.21%</strong>,
+            stock 79m plus the opening book scores <strong>59.02%</strong>, and 79m LoRA plus the book scores <strong>61.42%</strong>.
           </p>
         </div>
       </div>
@@ -1318,13 +1425,13 @@ HTML_TEMPLATE = r"""<!doctype html>
       <div class="grid-2">
         <div class="card chart-card">
           <h3 class="chart-title">Full-Game Macro Average (Opening vs Move 11+ vs Overall)</h3>
-          <p class="chart-sub">5 players · 80% chronological train / 20% unseen future games · Top-1 Accuracy %</p>
+          <p class="chart-sub">55 players · 378,013 held-out moves · Top-1 Accuracy %</p>
           <div class="svg-wrap" id="fgSystemChart" style="margin-top:12px;"></div>
         </div>
 
         <div class="card chart-card">
-          <h3 class="chart-title">Named Players Head-to-Head (Overall Top-1 Accuracy)</h3>
-          <p class="chart-sub">Maia4All-Prototype vs EloTwin Free ($0) vs EloTwin Pro (79m KL-LoRA + Book)</p>
+          <h3 class="chart-title">Maia-3 79m Top-1 by Game Phase</h3>
+          <p class="chart-sub">Stock, stock plus the opening book, and LoRA plus the book</p>
           <div class="svg-wrap" id="fgPlayerChart" style="margin-top:12px;"></div>
         </div>
       </div>
@@ -1334,15 +1441,62 @@ HTML_TEMPLATE = r"""<!doctype html>
       </div>
     </section>
 
-    <!-- SECTION 6: HOW IT WORKS -->
+    <!-- SECTION 6: COMPLETED CONTROLS -->
+    <section id="ablations">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">06 / Completed Controls</div>
+          <h2 class="sec-title">Rank-8 LoRA Carries the Gain. The KL Penalty Does Not.</h2>
+          <p class="sec-desc">
+            The Maia-2 control and the KL sweep are finished.
+            On all 110 unseen players, rank-8 LoRA on Maia-2 reaches <strong>55.32% / 3.943</strong> at <code>M = 100,000</code>,
+            above Maia4All-Prototype's <strong>54.43% / 4.058</strong>.
+            On an 11-player Maia-3 23m sweep, <code>β = 0</code> reaches <strong>57.83%</strong> and <code>β = 0.2</code> reaches <strong>57.69%</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="chart-title" style="margin-bottom:4px;">Same-Backbone Control: Maia-2 LoRA, β = 0</h3>
+        <p class="chart-sub" style="margin-bottom:14px;">
+          All 110 unseen players. Maia4All-Prototype leads at short histories. Maia-2 LoRA leads at <code>M = 100,000</code>.
+        </p>
+        <div class="table-wrap" style="margin-top:0;">
+          <table id="maia2Table"></table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px;">
+        <h3 class="chart-title" style="margin-bottom:4px;">KL Sweep on Maia-3 23m, 11 Players</h3>
+        <p class="chart-sub" style="margin-bottom:14px;">
+          One player from each rating bin. Validation-selected checkpoints. Stock 23m on this subset scores 53.51% / 4.265.
+        </p>
+        <div class="table-wrap" style="margin-top:0;">
+          <table id="klTable"></table>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:18px;">
+        <div class="callout-icon">🔬</div>
+        <div>
+          <strong>What the completed runs show:</strong>
+          At <code>M = 100,000</code>, Maia-2 LoRA improves all 110 players over stock Maia-2 and beats Maia4All-Prototype in every skill band.
+          Maia4All-Prototype still leads Maia-2 LoRA at <code>M ≤ 8,000</code>.
+          On the KL sweep, <code>β = 0</code> and <code>β = 0.2</code> differ by at most 0.14 top-1 points.
+          Larger penalties hurt: <code>β = 0.5</code> loses 0.47 points and <code>β = 1.0</code> loses 0.94 points versus <code>β = 0</code> at <code>M = 100,000</code>.
+          The 110-player Maia-3 tables above are the completed <code>β = 0.2</code> runs.
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: HOW IT WORKS -->
     <section id="architecture">
       <div class="sec-head">
         <div>
-          <div class="sec-num">06 / Architecture &amp; Scientific Rigor</div>
-          <h2 class="sec-title">How the EloTwin Stack Works — and What Remains Open</h2>
+          <div class="sec-num">07 / Architecture &amp; Scientific Rigor</div>
+          <h2 class="sec-title">How the EloTwin Stack Works</h2>
           <p class="sec-desc">
-            EloTwin combines a $0 in-browser opening book with a lightweight per-player rank-8 LoRA adapter trained
-            under a fixed forward-KL anchor (<code>β = 0.2</code>) and zero-leakage chronological validation fallback.
+            EloTwin combines a $0 in-browser opening book with a lightweight per-player rank-8 LoRA adapter
+            and zero-leakage chronological validation fallback.
           </p>
         </div>
       </div>
@@ -1361,13 +1515,14 @@ HTML_TEMPLATE = r"""<!doctype html>
 
         <div class="arch-step">
           <div class="arch-num">LAYER 02 · ~430 KB ADAPTER</div>
-          <h3>KL-Regularized LoRA (r = 8, β = 0.2)</h3>
+          <h3>Rank-8 LoRA Adapter</h3>
           <p>
             Injects rank-8 LoRA adapters into Maia-3's MLP and square-projection layers (<code>linear1</code>,
-            <code>linear2</code>, <code>proj_sq_from</code>, <code>proj_sq_to</code>, <code>token_projection</code>)
-            and optimizes cross-entropy plus a forward-KL penalty toward Stock Maia-3's legal-move distribution.
+            <code>linear2</code>, <code>proj_sq_from</code>, <code>proj_sq_to</code>, <code>token_projection</code>).
+            The completed 110-player Maia-3 runs trained with cross-entropy plus a forward-KL penalty at <code>β = 0.2</code>.
+            The sweep shows plain LoRA at <code>β = 0</code> reaches the same top-1 accuracy.
           </p>
-          <div class="eq">L = CE(p_θ, y) + 0.2 · KL(p_stock ‖ p_θ)</div>
+          <div class="eq">L = CE(p_θ, y) + β · KL(p_stock ‖ p_θ) · β ∈ {0, 0.2}</div>
         </div>
 
         <div class="arch-step">
@@ -1385,11 +1540,9 @@ HTML_TEMPLATE = r"""<!doctype html>
       <div class="callout" style="margin-top:18px;">
         <div class="callout-icon">🔬</div>
         <div>
-          <strong>Scope &amp; Open Ablations:</strong> These results establish the end-to-end gain of the full recipe
-          (<code>rank-8 LoRA + β_KL = 0.2 + chronological early stopping</code> on Maia-3) over Stock Maia-3, a same-backbone
-          128-d embedding, and Maia4All's released Maia-2 checkpoints. Two controlled ablations remain queued before formal
-          publication: (1) sweeping <code>β_KL = 0</code> vs. <code>0.2</code> to isolate the KL term from early stopping, and
-          (2) running the same rank-8 LoRA adapter directly on <code>Maia-2</code> to isolate adaptation method from backbone.
+          <strong>Completed controls:</strong> Rank-8 LoRA on Maia-3 beats Stock Maia-3, a same-backbone 128-d embedding, and Maia4All's released checkpoints.
+          The same adapter on Maia-2 beats Maia4All-Prototype at <code>M = 100,000</code>.
+          The KL sweep shows the accuracy gain comes from LoRA.
         </div>
       </div>
     </section>
@@ -1398,7 +1551,7 @@ HTML_TEMPLATE = r"""<!doctype html>
     <section id="economics">
       <div class="sec-head">
         <div>
-          <div class="sec-num">07 / Production Economics</div>
+          <div class="sec-num">08 / Production Economics</div>
           <h2 class="sec-title">State-of-the-Art Personalization for Less Than a Penny</h2>
           <p class="sec-desc">
             Every timing and dollar figure below is measured directly from our 110-player Modal L40S runs
@@ -1419,8 +1572,8 @@ HTML_TEMPLATE = r"""<!doctype html>
               </div>
               <div class="seg" id="calcTierSeg">
                 <button type="button" data-tier="free">Free Browser ($0)</button>
-                <button type="button" class="active" data-tier="23m">23m KL-LoRA (Default)</button>
-                <button type="button" data-tier="79m">79m KL-LoRA (Pro)</button>
+                <button type="button" class="active" data-tier="23m">23m LoRA (Default)</button>
+                <button type="button" data-tier="79m">79m LoRA (Pro)</button>
               </div>
             </div>
 
@@ -1475,11 +1628,13 @@ HTML_TEMPLATE = r"""<!doctype html>
   <footer>
     <div>
       <strong style="color:var(--fg);">EloTwin Personalization Benchmark Report</strong><br />
-      Evaluated on official <code>lilvjosephtang/maia4all</code> <code>data/unseen.tar.zst</code> (110 players · 225,280 moves) and EloTwin 5-player full-PGN suite (32,876 moves).
+      Evaluated on official <code>lilvjosephtang/maia4all</code> <code>data/unseen.tar.zst</code> (110 players · 225,280 moves), the Maia-2 LoRA control, the 11-player KL sweep, and the 55-player full-game cohort (378,013 moves).
+      Paper: <a href="https://github.com/anonthedev/elotwin/blob/main/paper/main.pdf">github.com/anonthedev/elotwin/blob/main/paper/main.pdf</a>
     </div>
     <div style="text-align:right;">
       Raw artifacts: <a href="./report.md">report.md</a> · <a href="./charts.html">charts.html</a> ·
-      <a href="./results/maia3-23m-full-results.json">23m JSON</a> · <a href="./results/maia3-79m-full-results.json">79m JSON</a>
+      <a href="./results/maia3-23m-full-results.json">23m JSON</a> · <a href="./results/maia3-79m-full-results.json">79m JSON</a> ·
+      <a href="./results/maia2-lora-full-110.json">Maia-2 LoRA JSON</a> · <a href="./results/maia3-23m-kl-ablation-11p.json">KL sweep JSON</a>
     </div>
   </footer>
 
@@ -1534,12 +1689,13 @@ HTML_TEMPLATE = r"""<!doctype html>
     const T1_SERIES = [
       { key: "Maia2 (stock)", label: "Maia-2 (Stock)", color: "#7a8699", dashed: true, width: 1.8 },
       { key: "Maia4All-Prototype (released)", label: "Maia4All-Prototype (TMLR '26)", color: "#e06348", dashed: true, width: 2.4 },
+      { key: "Maia-2 LoRA r=8", label: "Maia-2 LoRA r=8", color: "#e8a87c", dashed: false, width: 2.2 },
       { key: "Stock Maia-3 23m", label: "Stock Maia-3 23m", color: "#5ea9e6", dashed: true, width: 1.7 },
       { key: "Maia-3 23m + Opening Tree ($0)", label: "23m + Book ($0)", color: "#38bdf8", dashed: false, width: 1.9, hidden: true },
       { key: "Maia-3 23m PersonalEmb", label: "23m PersonalEmb", color: "#94a3b8", dashed: false, width: 1.9 },
-      { key: "Maia-3 23m KL-LoRA r=8 + Book", label: "EloTwin 23m KL-LoRA + Book", color: "#4f946b", dashed: false, width: 3.0 },
+      { key: "Maia-3 23m LoRA r=8 + Book", label: "EloTwin 23m LoRA + Book", color: "#4f946b", dashed: false, width: 3.0 },
       { key: "Stock Maia-3 79m", label: "Stock Maia-3 79m", color: "#b388eb", dashed: true, width: 1.7 },
-      { key: "Maia-3 79m KL-LoRA r=8 + Book", label: "EloTwin 79m KL-LoRA + Book", color: "#d4a853", dashed: false, width: 3.4 },
+      { key: "Maia-3 79m LoRA r=8 + Book", label: "EloTwin 79m LoRA + Book", color: "#d4a853", dashed: false, width: 3.4 },
     ];
     const T1_PREFIXES = ["800", "2000", "8000", "20000", "100000"];
     const T1_XLABELS = ["M = 800 (~25g)", "M = 2k (~60g)", "M = 8k (~250g)", "M = 20k (~600g)", "M = 100k (~3k g)"];
@@ -1593,7 +1749,7 @@ HTML_TEMPLATE = r"""<!doctype html>
       // Callout badge pointing to M=800 crossover (placed cleanly in open space)
       const badgeX = PL + 12;
       const badgeY = isTop1 ? yPos(0.578) : yPos(3.64);
-      const elo800 = DATA.table1["Maia-3 79m KL-LoRA r=8 + Book"]["800"][isTop1 ? 0 : 1];
+      const elo800 = DATA.table1["Maia-3 79m LoRA r=8 + Book"]["800"][isTop1 ? 0 : 1];
       const yElo800 = yPos(elo800);
       svg += `<line x1="${PL}" y1="${(badgeY + 26).toFixed(1)}" x2="${PL}" y2="${(yElo800 - 6).toFixed(1)}" stroke="#d4a853" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 2" />`;
       svg += `<rect x="${badgeX - 6}" y="${badgeY}" width="316" height="24" rx="5" fill="var(--bg-elev)" stroke="#e06348" stroke-opacity="0.55" />`;
@@ -1672,15 +1828,16 @@ HTML_TEMPLATE = r"""<!doctype html>
         { k: "Maia4All-Strength", cls: "row-comp" },
         { k: "Maia4All-Prototype (paper)", cls: "row-comp" },
         { k: "Maia4All-Prototype (released)", cls: "row-comp", badge: '<span class="badge badge-comp">Prev SOTA</span>' },
+        { k: "Maia-2 LoRA r=8", cls: "", badge: '<span class="badge badge-comp">Same-backbone control</span>' },
         { k: "Stock Maia-3 23m", cls: "" },
         { k: "Maia-3 23m + Opening Tree ($0)", cls: "", badge: '<span class="badge badge-free">$0 Browser</span>' },
         { k: "Maia-3 23m PersonalEmb", cls: "" },
-        { k: "Maia-3 23m KL-LoRA r=8", cls: "" },
-        { k: "Maia-3 23m KL-LoRA r=8 + Book", cls: "row-win2", badge: '<span class="badge badge-sweet">Sweet Spot</span>' },
+        { k: "Maia-3 23m LoRA r=8", cls: "" },
+        { k: "Maia-3 23m LoRA r=8 + Book", cls: "row-win2", badge: '<span class="badge badge-sweet">Sweet Spot</span>' },
         { k: "Stock Maia-3 79m", cls: "" },
         { k: "Maia-3 79m PersonalEmb", cls: "" },
-        { k: "Maia-3 79m KL-LoRA r=8", cls: "" },
-        { k: "Maia-3 79m KL-LoRA r=8 + Book", cls: "row-win", badge: '<span class="badge badge-sota">NEW SOTA</span>' },
+        { k: "Maia-3 79m LoRA r=8", cls: "" },
+        { k: "Maia-3 79m LoRA r=8 + Book", cls: "row-win", badge: '<span class="badge badge-sota">NEW SOTA</span>' },
       ];
       const cols = [
         ["800", "M = 800 (~25g)"],
@@ -1732,9 +1889,10 @@ HTML_TEMPLATE = r"""<!doctype html>
         const series = [
           { key: "Maia2 (stock)", label: "Maia-2", color: "#7a8699" },
           { key: "Maia4All-Prototype (released)", label: "Maia4All-Proto", color: "#e06348" },
+          { key: "Maia-2 LoRA r=8", label: "Maia-2 LoRA", color: "#e8a87c" },
           { key: "Stock Maia-3 79m", label: "Stock Maia-3 79m", color: "#b388eb" },
-          { key: "Maia-3 23m KL-LoRA r=8 + Book", label: "EloTwin 23m KL-LoRA + Book", color: "#4f946b" },
-          { key: "Maia-3 79m KL-LoRA r=8 + Book", label: "EloTwin 79m KL-LoRA + Book", color: "#d4a853" },
+          { key: "Maia-3 23m LoRA r=8 + Book", label: "EloTwin 23m LoRA + Book", color: "#4f946b" },
+          { key: "Maia-3 79m LoRA r=8 + Book", label: "EloTwin 79m LoRA + Book", color: "#d4a853" },
         ];
         legend.innerHTML = series.map(s => `
           <span class="legend-item"><span class="swatch" style="background:${s.color}"></span>${s.label}</span>
@@ -1775,7 +1933,7 @@ HTML_TEMPLATE = r"""<!doctype html>
             const bh = PT + PH - by;
             const m4 = DATA.table2["Maia4All-Prototype (released)"][g.key];
             svg += `<rect class="t2-bar" data-group="${g.label}" data-method="${s.label}" data-t1="${vals[0]}" data-ppl="${vals[1]}" data-m4t1="${m4[0]}" data-m4ppl="${m4[1]}" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="4" fill="${s.color}" style="cursor:pointer" />`;
-            if (si === 1 || si === 4) {
+            if (si === 1 || si === 5) {
               svg += `<text class="val-label" x="${(bx + bw / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" fill="${s.color}">${isTop1 ? (val * 100).toFixed(1) + "%" : val.toFixed(2)}</text>`;
             }
           });
@@ -1805,13 +1963,13 @@ HTML_TEMPLATE = r"""<!doctype html>
           ? "Top-1 Accuracy Across All 11 Rating Bins (10 Players Each, M = 100,000)"
           : "Perplexity Across All 11 Rating Bins (10 Players Each, M = 100,000) — Lower Is Better";
         document.getElementById("t2ChartSub").textContent =
-          "KL-LoRA delivers +3.1 to +5.2 pp Top-1 gain in every single rating bin from <1100 through ≥2000 Elo";
+          "LoRA delivers +3.1 to +5.2 pp Top-1 gain in every single rating bin from <1100 through ≥2000 Elo";
 
         const series = [
           { key: "79m_stock", label: "Stock Maia-3 79m", color: "#b388eb", dashed: true },
           { key: "79m_personal_emb", label: "79m PersonalEmb", color: "#5ea9e6", dashed: false },
-          { key: "23m_kl_lora_book", label: "EloTwin 23m KL-LoRA + Book", color: "#4f946b", dashed: false },
-          { key: "79m_kl_lora_book", label: "EloTwin 79m KL-LoRA + Book", color: "#d4a853", dashed: false },
+          { key: "23m_kl_lora_book", label: "EloTwin 23m LoRA + Book", color: "#4f946b", dashed: false },
+          { key: "79m_kl_lora_book", label: "EloTwin 79m LoRA + Book", color: "#d4a853", dashed: false },
         ];
         legend.innerHTML = series.map(s => `
           <span class="legend-item"><span class="swatch ${s.dashed ? "dashed" : ""}" style="background:${s.color}; color:${s.color}"></span>${s.label}</span>
@@ -1833,7 +1991,7 @@ HTML_TEMPLATE = r"""<!doctype html>
           svg += `<text class="axis-label" x="${PL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end">${isTop1 ? (t * 100).toFixed(0) + "%" : t.toFixed(1)}</text>`;
         }
 
-        // Shaded gain band between Stock 79m and 79m KL-LoRA + Book
+        // Shaded gain band between Stock 79m and 79m LoRA + Book
         const topPts = bins.map((b, i) => `${xPos(i).toFixed(1)},${yPos(b["79m_kl_lora_book"][isTop1 ? 0 : 1]).toFixed(1)}`);
         const botPts = bins.map((b, i) => `${xPos(i).toFixed(1)},${yPos(b["79m_stock"][isTop1 ? 0 : 1]).toFixed(1)}`).reverse();
         svg += `<polygon points="${topPts.concat(botPts).join(" ")}" fill="rgba(212, 168, 83, 0.13)" />`;
@@ -1862,8 +2020,8 @@ HTML_TEMPLATE = r"""<!doctype html>
             const dt1 = (kl[0] - st[0]) * 100, dppl = kl[1] - st[1];
             showTip(evt, `
               <div class="tt-title">Elo Bin ${b.bin} (N = ${b.n})</div>
-              <div class="tt-row"><span class="tt-key" style="color:#d4a853">79m KL-LoRA + Book</span><span class="tt-val">${fmtPct(kl[0])} / ${fmtPpl(kl[1])}</span></div>
-              <div class="tt-row"><span class="tt-key" style="color:#4f946b">23m KL-LoRA + Book</span><span class="tt-val">${fmtPct(kl23[0])} / ${fmtPpl(kl23[1])}</span></div>
+              <div class="tt-row"><span class="tt-key" style="color:#d4a853">79m LoRA + Book</span><span class="tt-val">${fmtPct(kl[0])} / ${fmtPpl(kl[1])}</span></div>
+              <div class="tt-row"><span class="tt-key" style="color:#4f946b">23m LoRA + Book</span><span class="tt-val">${fmtPct(kl23[0])} / ${fmtPpl(kl23[1])}</span></div>
               <div class="tt-row"><span class="tt-key" style="color:#5ea9e6">79m PersonalEmb</span><span class="tt-val">${fmtPct(pe[0])} / ${fmtPpl(pe[1])}</span></div>
               <div class="tt-row"><span class="tt-key" style="color:#b388eb">Stock 79m</span><span class="tt-val">${fmtPct(st[0])} / ${fmtPpl(st[1])}</span></div>
               <div class="tt-row"><span class="tt-key">79m Lift vs Stock</span><span class="tt-good">+${dt1.toFixed(2)} pp / ${dppl.toFixed(3)}</span></div>
@@ -1880,14 +2038,15 @@ HTML_TEMPLATE = r"""<!doctype html>
         { k: "Maia4All-Strength", cls: "row-comp" },
         { k: "Maia4All-Prototype (paper)", cls: "row-comp" },
         { k: "Maia4All-Prototype (released)", cls: "row-comp", badge: '<span class="badge badge-comp">Prev SOTA</span>' },
+        { k: "Maia-2 LoRA r=8", cls: "", badge: '<span class="badge badge-comp">Same-backbone control</span>' },
         { k: "Stock Maia-3 23m", cls: "" },
         { k: "Maia-3 23m + Opening Tree ($0)", cls: "" },
         { k: "Maia-3 23m PersonalEmb", cls: "" },
-        { k: "Maia-3 23m KL-LoRA r=8 + Book", cls: "row-win2", badge: '<span class="badge badge-sweet">Sweet Spot</span>' },
+        { k: "Maia-3 23m LoRA r=8 + Book", cls: "row-win2", badge: '<span class="badge badge-sweet">Sweet Spot</span>' },
         { k: "Stock Maia-3 79m", cls: "" },
         { k: "Maia-3 79m PersonalEmb", cls: "" },
-        { k: "Maia-3 79m KL-LoRA r=8", cls: "" },
-        { k: "Maia-3 79m KL-LoRA r=8 + Book", cls: "row-win", badge: '<span class="badge badge-sota">NEW SOTA</span>' },
+        { k: "Maia-3 79m LoRA r=8", cls: "" },
+        { k: "Maia-3 79m LoRA r=8 + Book", cls: "row-win", badge: '<span class="badge badge-sota">NEW SOTA</span>' },
       ];
       let html = `<thead><tr>
         <th>Method @ M = 100,000</th>
@@ -1958,7 +2117,7 @@ HTML_TEMPLATE = r"""<!doctype html>
       const meanDt1 = (sumDeltaT1 / pts.length) * 100;
       const meanDppl = sumDeltaPpl / pts.length;
       document.getElementById("plChartTitle").textContent =
-        `All 110 Unseen Players: KL-LoRA r=8 vs Stock Maia-3 ${plModel} (M = ${Number(plPrefix).toLocaleString()} · ${isLate ? "Pure ply ≥ 31" : "All plies"})`;
+        `All 110 Unseen Players: LoRA r=8 vs Stock Maia-3 ${plModel} (M = ${Number(plPrefix).toLocaleString()} · ${isLate ? "Pure ply ≥ 31" : "All plies"})`;
       document.getElementById("plWinSummary").textContent =
         `Win Rate: ${winsT1}/110 Top-1 · ${winsPpl}/110 Perplexity (Avg ${meanDt1 >= 0 ? "+" : ""}${meanDt1.toFixed(2)} pp / ${meanDppl.toFixed(3)} ppl)`;
 
@@ -2007,7 +2166,7 @@ HTML_TEMPLATE = r"""<!doctype html>
             <div class="tt-title">${pt.id} · ${pt.elo} Elo</div>
             <div class="tt-row"><span class="tt-key">Avail Train Moves</span><span class="tt-val">${pt.train.toLocaleString()}</span></div>
             <div class="tt-row"><span class="tt-key">Stock ${plModel}</span><span class="tt-val">${fmtPct(pt.sT1)} / ${fmtPpl(pt.sPpl)}</span></div>
-            <div class="tt-row"><span class="tt-key" style="color:${accent}">KL-LoRA r=8</span><span class="tt-val">${fmtPct(pt.kT1)} / ${fmtPpl(pt.kPpl)}</span></div>
+            <div class="tt-row"><span class="tt-key" style="color:${accent}">LoRA r=8</span><span class="tt-val">${fmtPct(pt.kT1)} / ${fmtPpl(pt.kPpl)}</span></div>
             <div class="tt-row"><span class="tt-key">Personal Lift</span><span class="tt-good">${pt.dt1 >= 0 ? "+" : ""}${(pt.dt1 * 100).toFixed(2)} pp / ${pt.dppl >= 0 ? "+" : ""}${pt.dppl.toFixed(3)} ppl</span></div>
           `);
         });
@@ -2078,7 +2237,7 @@ HTML_TEMPLATE = r"""<!doctype html>
       sys.forEach((s, i) => {
         const y = PT + i * rowH + 6;
         const bh = rowH - 12;
-        const w = ((s.ov_t1 - 40) / 26) * PW;
+        const w = ((s.ov_t1 - 50) / 16) * PW;
         const col = colors[s.tier];
         svg += `<text x="${PL - 10}" y="${(y + bh / 2 + 4).toFixed(1)}" text-anchor="end" fill="var(--fg-soft)" font-size="11" font-family="Plus Jakarta Sans, sans-serif">${s.name}</text>`;
         svg += `<rect x="${PL}" y="${y.toFixed(1)}" width="${Math.max(8, w).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${col}" />`;
@@ -2087,35 +2246,30 @@ HTML_TEMPLATE = r"""<!doctype html>
       svg += `</svg>`;
       document.getElementById("fgSystemChart").innerHTML = svg;
 
-      // Grouped bars for 5 named players
-      const pls = DATA.full_game.players;
+      // Grouped bars for 79m top-1 by phase
+      const pls = DATA.full_game.phases;
+      const phaseLabels = ["1–10", "11–20", "21–30", "31+"];
       const W2 = 500, H2 = 250, PL2 = 44, PR2 = 14, PT2 = 26, PB2 = 34;
       const PW2 = W2 - PL2 - PR2, PH2 = H2 - PT2 - PB2;
-      const yPos2 = (v) => PT2 + PH2 - ((v - 40) / 30) * PH2;
+      const yPos2 = (v) => PT2 + PH2 - ((v - 40) / 40) * PH2;
       let svg2 = `<svg viewBox="0 0 ${W2} ${H2}" xmlns="http://www.w3.org/2000/svg">`;
-      for (const t of [45, 50, 55, 60, 65, 70]) {
+      for (const t of [45, 55, 65, 75]) {
         const y = yPos2(t);
         svg2 += `<line class="gridline" x1="${PL2}" y1="${y.toFixed(1)}" x2="${W2 - PR2}" y2="${y.toFixed(1)}" />`;
         svg2 += `<text class="axis-label" x="${PL2 - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end">${t}%</text>`;
       }
-      const gw = PW2 / pls.length;
-      const bw = 18;
-      pls.forEach((p, i) => {
+      const gw = PW2 / phaseLabels.length;
+      const bw = 16;
+      const phaseColors = ["#7a8699", "#38bdf8", "#d4a853"];
+      phaseLabels.forEach((label, i) => {
         const cx = PL2 + i * gw + gw / 2;
-        const bars = [
-          { v: p.maia4all_ov[0], c: "#e06348", lbl: "Maia4All" },
-          { v: p.free23_ov[0], c: "#38bdf8", lbl: "EloTwin Free ($0)" },
-          { v: p.lora79_ov[0], c: "#d4a853", lbl: "EloTwin 79m LoRA + Book" },
-        ];
-        bars.forEach((b, bi) => {
-          const x = cx - 29 + bi * (bw + 2);
-          const y = yPos2(b.v);
-          svg2 += `<rect class="fg-bar" data-p="${p.name} (${p.elo})" data-m="${b.lbl}" data-v="${b.v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(PT2 + PH2 - y).toFixed(1)}" rx="3" fill="${b.c}" style="cursor:pointer" />`;
-          if (bi === 2) {
-            svg2 += `<text class="val-label" x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="#d4a853">${b.v.toFixed(1)}%</text>`;
-          }
+        pls.forEach((p, bi) => {
+          const v = p.values[i];
+          const x = cx - 28 + bi * (bw + 3);
+          const y = yPos2(v);
+          svg2 += `<rect class="fg-bar" data-p="Ply ${label}" data-m="${p.name}" data-v="${v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(PT2 + PH2 - y).toFixed(1)}" rx="3" fill="${phaseColors[bi]}" style="cursor:pointer" />`;
         });
-        svg2 += `<text class="axis-label" x="${cx.toFixed(1)}" y="${H2 - 12}" text-anchor="middle">${p.name}</text>`;
+        svg2 += `<text class="axis-label" x="${cx.toFixed(1)}" y="${H2 - 12}" text-anchor="middle">${label}</text>`;
       });
       svg2 += `</svg>`;
       const wrap2 = document.getElementById("fgPlayerChart");
@@ -2132,9 +2286,9 @@ HTML_TEMPLATE = r"""<!doctype html>
 
       // Full-game table
       let html = `<thead><tr>
-        <th>System (Full-Game Macro Avg, 32,876 Moves)</th>
+        <th>System (55 players, 378,013 moves)</th>
         <th>Opening (Plies 1–20)</th>
-        <th>Move 11+ (Plies 21+)</th>
+        <th>Ply 31+</th>
         <th>Overall (T1 / T3 / Ppl)</th>
         <th>Per-User Cost / Size</th>
       </tr></thead><tbody>`;
@@ -2144,7 +2298,7 @@ HTML_TEMPLATE = r"""<!doctype html>
           <td>${s.name}</td>
           <td>${s.open_t1.toFixed(1)}% <span class="sub-ppl">/ ${s.open_ppl.toFixed(2)}</span></td>
           <td>${s.late_t1.toFixed(1)}% <span class="sub-ppl">/ ${s.late_ppl.toFixed(2)}</span></td>
-          <td>${s.ov_t1.toFixed(1)}% / ${s.ov_t3.toFixed(1)}% <span class="sub-ppl">/ ${s.ov_ppl.toFixed(2)}</span></td>
+          <td>${s.ov_t1.toFixed(2)}% / ${s.ov_t3.toFixed(2)}% <span class="sub-ppl">/ ${s.ov_ppl.toFixed(3)}</span></td>
           <td>${s.cost}</td>
         </tr>`;
       }
@@ -2152,8 +2306,32 @@ HTML_TEMPLATE = r"""<!doctype html>
       document.getElementById("fgTable").innerHTML = html;
     }
 
+    function renderAblations() {
+      const m2 = DATA.maia2_control;
+      const pfxLabel = { "800": "800", "2000": "2,000", "8000": "8,000", "20000": "20,000", "100000": "100,000" };
+      const cell = (pair) => `${fmtPct(pair[0])} <span class="sub-ppl">/ ${fmtPpl(pair[1])}</span>`;
+      let m2html = `<thead><tr><th>Method</th>${m2.prefixes.map(p => `<th>M = ${pfxLabel[p]}</th>`).join("")}</tr></thead><tbody>`;
+      m2html += `<tr class="row-comp"><td>Maia-2 stock, ours</td>${m2.prefixes.map(() => `<td>${cell(m2.stock_ours)}</td>`).join("")}</tr>`;
+      m2html += `<tr class="row-comp"><td>Maia4All-Prototype</td>${m2.prefixes.map(p => `<td>${cell(m2.prototype[p])}</td>`).join("")}</tr>`;
+      m2html += `<tr class="row-win"><td>Maia-2 LoRA, β = 0</td>${m2.prefixes.map(p => `<td>${cell(m2.lora_b0[p])}</td>`).join("")}</tr>`;
+      m2html += `<tr><td>Maia-2 LoRA, β = 0.2</td>${m2.prefixes.map(p => `<td>${cell(m2.lora_b02[p])}</td>`).join("")}</tr>`;
+      m2html += `</tbody>`;
+      document.getElementById("maia2Table").innerHTML = m2html;
+
+      const kl = DATA.kl_sweep;
+      let klhtml = `<thead><tr><th>β</th>${kl.prefixes.map(p => `<th>M = ${pfxLabel[p]}</th>`).join("")}</tr></thead><tbody>`;
+      klhtml += `<tr class="row-comp"><td>Stock 23m</td>${kl.prefixes.map(() => `<td>${cell(kl.stock)}</td>`).join("")}</tr>`;
+      for (const row of kl.rows) {
+        const cls = row.beta === 0 ? "row-win" : "";
+        const label = Number(row.beta).toFixed(2);
+        klhtml += `<tr class="${cls}"><td>${label}</td>${kl.prefixes.map(p => `<td>${cell(row.by_m[p])}</td>`).join("")}</tr>`;
+      }
+      klhtml += `</tbody>`;
+      document.getElementById("klTable").innerHTML = klhtml;
+    }
+
     // =========================================================================
-    // SECTION 7: INTERACTIVE ECONOMICS CALCULATOR & TABLE
+    // SECTION 8: INTERACTIVE ECONOMICS CALCULATOR & TABLE
     // =========================================================================
     const CALC_PREFIXES = [
       { key: "800", label: "800 moves (~25 games)" },
@@ -2180,7 +2358,7 @@ HTML_TEMPLATE = r"""<!doctype html>
         document.getElementById("calcStorage").textContent = `${(users * 45 / 1024).toFixed(1)} MB (JSON book)`;
         document.getElementById("calcTotal").textContent = "$0.00";
       } else {
-        const mName = `Maia-3 ${calcTier} KL-LoRA r=8 + Book`;
+        const mName = `Maia-3 ${calcTier} LoRA r=8 + Book`;
         const v = DATA.table1[mName][pfx.key];
         const e = DATA.econ[calcTier];
         const pm = e.per_m[pfx.key];
@@ -2211,7 +2389,7 @@ HTML_TEMPLATE = r"""<!doctype html>
         </tr></thead>
         <tbody>
           <tr class="row-win2">
-            <td>Maia-3 23m KL-LoRA r=8 <span class="badge badge-sweet">Default Tier</span></td>
+            <td>Maia-3 23m LoRA r=8 <span class="badge badge-sweet">Default Tier</span></td>
             <td>${e23.params.toLocaleString()} (${e23.kb_fp16} KB)</td>
             <td>${e23.per_m["8000"].sec}s <span class="sub-ppl">($${e23.per_m["8000"].usd.toFixed(4)})</span></td>
             <td>${e23.per_m["20000"].sec}s <span class="sub-ppl">($${e23.per_m["20000"].usd.toFixed(4)})</span></td>
@@ -2219,7 +2397,7 @@ HTML_TEMPLATE = r"""<!doctype html>
             <td>$${e23.sweep_usd.toFixed(2)} <span class="sub-ppl">(${e23.sweep_gpu_hrs} L40S hrs)</span></td>
           </tr>
           <tr class="row-win">
-            <td>Maia-3 79m KL-LoRA r=8 <span class="badge badge-sota">Pro Tier</span></td>
+            <td>Maia-3 79m LoRA r=8 <span class="badge badge-sota">Pro Tier</span></td>
             <td>${e79.params.toLocaleString()} (${e79.kb_fp16} KB)</td>
             <td>${e79.per_m["8000"].sec}s <span class="sub-ppl">($${e79.per_m["8000"].usd.toFixed(4)})</span></td>
             <td>${e79.per_m["20000"].sec}s <span class="sub-ppl">($${e79.per_m["20000"].usd.toFixed(4)})</span></td>
@@ -2238,6 +2416,7 @@ HTML_TEMPLATE = r"""<!doctype html>
     renderPlayers();
     renderPhaseAndBoot();
     renderFullGame();
+    renderAblations();
     updateCalc();
     renderEconTable();
   </script>

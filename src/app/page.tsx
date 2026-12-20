@@ -1,3 +1,4 @@
+import { BenchmarkLink } from "@/components/BenchmarkLink";
 import { IngestionForm } from "@/components/IngestionForm";
 
 export default function Home() {
@@ -24,16 +25,19 @@ export default function Home() {
             </div>
           </div>
 
-          <div
-            className="hidden h-3 w-28 grid-cols-8 overflow-hidden rounded-full border border-border/70 opacity-85 sm:grid"
-            aria-hidden="true"
-          >
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <span
-                key={idx}
-                className={idx % 2 === 0 ? "bg-[#eeeed2]" : "bg-[#4f7959]"}
-              />
-            ))}
+          <div className="flex items-center gap-3">
+            <BenchmarkLink />
+            <div
+              className="hidden h-3 w-28 grid-cols-8 overflow-hidden rounded-full border border-border/70 opacity-85 sm:grid"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={idx % 2 === 0 ? "bg-[#eeeed2]" : "bg-[#4f7959]"}
+                />
+              ))}
+            </div>
           </div>
         </div>
 

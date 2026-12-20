@@ -474,7 +474,7 @@ def build_report(data_by_model: dict[str, dict[str, Any]]) -> str:
         "3. **`Maia-3 23m` KL-LoRA `r=8` vs. `79m`:** `23m` KL-LoRA `r=8` already beats **Stock `79m`** by `+3.53 pp` Top-1 / `-0.49` perplexity while costing ~2.2× less to train (`~42s` at 100k, `~12s` at 20k = `<$0.01/user`) and shipping a ~430 KB adapter — making `23m` KL-LoRA the ideal default tier and `79m` KL-LoRA the maximum-fidelity pro tier."
     )
     lines.append(
-        "4. **Scope & Open Ablations:** This benchmark establishes the end-to-end gain of the full training recipe (`rank-8 LoRA + forward-KL β=0.2 + zero-leakage chronological early stopping`) under Maia4All's exact `(player_elo, player_elo)` evaluation protocol. Two controlled ablations remain queued before formal publication: (a) sweeping `β_KL = 0` vs. `0.2` to isolate KL regularization from early stopping, and (b) running the same rank-8 LoRA adapter directly on `Maia-2` to isolate adaptation method from the Maia-3 backbone."
+        "4. **Completed controls:** Rank-8 LoRA on Maia-2, Maia4All's backbone, reaches `55.32% / 3.943` at `M=100,000` on all 110 unseen players and beats released Maia4All-Prototype (`54.43% / 4.058`). Maia4All-Prototype still leads Maia-2 LoRA at `M ≤ 8,000`. On an 11-player Maia-3 `23m` sweep, `β=0` reaches `57.83%` and `β=0.2` reaches `57.69%` at `M=100,000`. The accuracy gain comes from rank-8 LoRA. The 110-player Maia-3 tables are the completed `β=0.2` runs."
     )
     lines.append("")
     return "\n".join(lines)

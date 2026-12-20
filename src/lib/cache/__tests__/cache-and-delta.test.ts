@@ -153,8 +153,13 @@ describe("Feature 06 persistent caching, gzip codec, delta merge, featured filte
     expect(merged.whitePositions).toBeGreaterThan(initialTree.whitePositions);
   });
 
-  it("filters featured twins by search query, platform (All, Chess.com, Lichess), and rating tier (All, 2200+, 1600-2199, <1600), and verifies all 50 curated seed entries have valid non-empty usernames", () => {
-    expect(CURATED_FEATURED_ROSTER).toHaveLength(50);
+  it("filters featured twins by search query, platform (All, Chess.com, Lichess), and rating tier (All, 2200+, 1600-2199, <1600), and verifies all curated seed entries have valid non-empty usernames", () => {
+    expect(CURATED_FEATURED_ROSTER).toHaveLength(51);
+    expect(
+      CURATED_FEATURED_ROSTER.some(
+        (entry) => entry.chesscomUsername === "archiexzzz",
+      ),
+    ).toBe(true);
     for (const entry of CURATED_FEATURED_ROSTER) {
       expect(entry.label.trim().length).toBeGreaterThan(0);
       expect(

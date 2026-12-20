@@ -82,6 +82,10 @@ vi.mock("@/lib/cache/twin-repository", () => ({
   touchTwinAccess: async () => {},
 }));
 
+vi.mock("@/lib/cache/lora-repository", () => ({
+  hasLoraAdapter: async () => false,
+}));
+
 vi.mock("@/lib/cache/delta-sync", () => ({
   runTwinDeltaSync: async () => {},
 }));

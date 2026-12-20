@@ -2,6 +2,8 @@
 
 import { Maia3 } from "maia3-js/web";
 import { fetchCachedAsset } from "@/lib/persona/assets";
+import { parseLoraAdapter } from "@/lib/persona/lora-adapter";
+import { LoraMaiaRuntime } from "@/lib/persona/lora-runtime";
 import { STARTPOS_FEN } from "@/lib/persona/position";
 import type { MaiaModelVariant } from "@/lib/persona/types";
 
@@ -13,7 +15,13 @@ export type MaiaWorkerRequest =
       type: "init";
       variant: MaiaModelVariant;
       modelUrl: string;
+      loraModelUrl: string;
       ortWasmPath: string;
+    }
+  | {
+      id: number;
+      type: "setAdapter";
+      adapterBytes: ArrayBuffer | null;
     }
   | {
       id: number;
@@ -29,13 +37,19 @@ export type MaiaWorkerResponse =
       type: "ready";
       variant: MaiaModelVariant;
       provider: MaiaWebProvider;
+      loraActive: boolean;
     }
+  | { id: number; type: "adapter"; loraActive: boolean }
   | { id: number; type: "prediction"; moves: Record<string, number> }
   | { id: number; type: "error"; error: string };
 
 let maia: Maia3 | null = null;
 let loadedVariant: MaiaModelVariant | null = null;
 let activeProvider: MaiaWebProvider = "wasm";
+let loraRuntime: LoraMaiaRuntime | null = null;
+let loraModelUrl: string | null = null;
+let ortWasmPath: string | null = null;
+let pendingAdapter: ArrayBuffer | null = null;
 
 async function hasWebGpuAdapter(): Promise<boolean> {
   try {
@@ -53,20 +67,19 @@ async function hasWebGpuAdapter(): Promise<boolean> {
 async function initMaiaWithBestProvider(
   variant: MaiaModelVariant,
   modelBytes: ArrayBuffer,
-  ortWasmPath: string,
+  wasmPath: string,
 ): Promise<{ instance: Maia3; provider: MaiaWebProvider }> {
   if (await hasWebGpuAdapter()) {
     const gpuInstance = new Maia3({
       variant,
       modelBytes: modelBytes.slice(0),
-      wasmPaths: ortWasmPath,
+      wasmPaths: wasmPath,
       numThreads: 1,
       simd: true,
       executionProviders: ["webgpu"],
     });
     try {
       await gpuInstance.load();
-      // Probe a single position to verify all graph ops execute cleanly on WebGPU.
       await gpuInstance.predict({
         fen: STARTPOS_FEN,
         selfElo: 1500,
@@ -86,7 +99,7 @@ async function initMaiaWithBestProvider(
   const wasmInstance = new Maia3({
     variant,
     modelBytes,
-    wasmPaths: ortWasmPath,
+    wasmPaths: wasmPath,
     numThreads: 1,
     simd: true,
     executionProviders: ["wasm"],
@@ -95,17 +108,49 @@ async function initMaiaWithBestProvider(
   return { instance: wasmInstance, provider: "wasm" };
 }
 
+async function ensureLoraRuntime(): Promise<LoraMaiaRuntime> {
+  if (loraRuntime?.isLoaded()) return loraRuntime;
+  if (!loraModelUrl || !ortWasmPath) {
+    throw new Error("LoRA Maia-3 model URL is not configured.");
+  }
+  const runtime = new LoraMaiaRuntime();
+  const modelBytes = await fetchCachedAsset(loraModelUrl);
+  await runtime.load({
+    modelBytes,
+    ortWasmPath,
+    preferWebGpu: await hasWebGpuAdapter(),
+  });
+  loraRuntime = runtime;
+  return runtime;
+}
+
+async function applyAdapter(adapterBytes: ArrayBuffer | null): Promise<boolean> {
+  pendingAdapter = adapterBytes;
+  if (!adapterBytes) {
+    loraRuntime?.setAdapter(null);
+    return false;
+  }
+  const parsed = parseLoraAdapter(adapterBytes);
+  const runtime = await ensureLoraRuntime();
+  runtime.setAdapter(parsed);
+  return true;
+}
+
 self.onmessage = async (event: MessageEvent<MaiaWorkerRequest>) => {
   const msg = event.data;
 
   try {
     if (msg.type === "init") {
+      loraModelUrl = msg.loraModelUrl;
+      ortWasmPath = msg.ortWasmPath;
+
       if (maia && loadedVariant === msg.variant && maia.isLoaded()) {
         self.postMessage({
           id: msg.id,
           type: "ready",
           variant: msg.variant,
           provider: activeProvider,
+          loraActive: Boolean(loraRuntime?.hasAdapter()),
         } satisfies MaiaWorkerResponse);
         return;
       }
@@ -126,20 +171,68 @@ self.onmessage = async (event: MessageEvent<MaiaWorkerRequest>) => {
       loadedVariant = msg.variant;
       activeProvider = provider;
 
+      let loraActive = false;
+      if (pendingAdapter) {
+        try {
+          loraActive = await applyAdapter(pendingAdapter);
+          if (loraRuntime) activeProvider = loraRuntime.provider;
+        } catch (err) {
+          console.warn("[EloTwin] LoRA adapter failed to load:", err);
+          loraActive = false;
+        }
+      }
+
       console.info(
-        `[EloTwin] Maia-3 (${msg.variant}) ready using ${provider.toUpperCase()}`,
+        `[EloTwin] Maia-3 (${msg.variant}) ready using ${provider.toUpperCase()}${
+          loraActive ? " + LoRA" : ""
+        }`,
       );
 
       self.postMessage({
         id: msg.id,
         type: "ready",
         variant: msg.variant,
-        provider,
+        provider: activeProvider,
+        loraActive,
+      } satisfies MaiaWorkerResponse);
+      return;
+    }
+
+    if (msg.type === "setAdapter") {
+      let loraActive = false;
+      try {
+        loraActive = await applyAdapter(msg.adapterBytes);
+        if (loraActive && loraRuntime) {
+          activeProvider = loraRuntime.provider;
+        }
+      } catch (err) {
+        console.warn("[EloTwin] LoRA adapter failed to load:", err);
+        loraRuntime?.setAdapter(null);
+        loraActive = false;
+      }
+      self.postMessage({
+        id: msg.id,
+        type: "adapter",
+        loraActive,
       } satisfies MaiaWorkerResponse);
       return;
     }
 
     if (msg.type === "predict") {
+      if (loraRuntime?.hasAdapter()) {
+        const moves = await loraRuntime.predict({
+          fen: msg.fen,
+          selfElo: msg.selfElo,
+          priorMoves: msg.priorMoves,
+        });
+        self.postMessage({
+          id: msg.id,
+          type: "prediction",
+          moves,
+        } satisfies MaiaWorkerResponse);
+        return;
+      }
+
       if (!maia || !maia.isLoaded()) {
         throw new Error("Maia-3 model is not loaded.");
       }

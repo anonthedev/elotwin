@@ -31,7 +31,7 @@ export interface FeaturedRosterSeedEntry {
 }
 
 /**
- * Curated 50-player famous chess & creator roster for `pnpm seed:featured`.
+ * Curated featured roster for `pnpm seed:featured`.
  * Spans Super-GMs, creators, titled players, and approachable club-level twins.
  */
 export const CURATED_FEATURED_ROSTER: ReadonlyArray<FeaturedRosterSeedEntry> = [
@@ -85,6 +85,7 @@ export const CURATED_FEATURED_ROSTER: ReadonlyArray<FeaturedRosterSeedEntry> = [
   { featuredRank: 48, label: "xQc", titleBadge: "CLUB", pieceGlyph: "♙", platform: "chesscom", chesscomUsername: "xQc", lichessUsername: "", tagline: "Chaotic beginner-intermediate speed chess", fallbackElo: 1200 },
   { featuredRank: 49, label: "benfinegold", titleBadge: "GM", pieceGlyph: "♜", platform: "chesscom", chesscomUsername: "benfinegold", lichessUsername: "", tagline: "Never play f6 — classic principled chess", fallbackElo: 2500 },
   { featuredRank: 50, label: "anonthedev", titleBadge: "CLUB", pieceGlyph: "♙", platform: "chesscom", chesscomUsername: "anonthedev", lichessUsername: "", tagline: "EloTwin creator — beginner-friendly sparring twin", fallbackElo: 900 },
+  { featuredRank: 51, label: "archiexzzz", titleBadge: "CLUB", pieceGlyph: "♙", platform: "chesscom", chesscomUsername: "archiexzzz", lichessUsername: "", tagline: "Club rapid around 1800 from a long public Chess.com history", fallbackElo: 1801 },
 ];
 
 export function matchesRatingTier(

@@ -51,12 +51,12 @@
 
     <div class="kpis">
       <div class="card">
-        <div class="kpi-label">79m KL-LoRA r=8 + Book</div>
+        <div class="kpi-label">79m LoRA r=8 + Book</div>
         <div class="kpi-val">58.21% / 3.511</div>
         <div class="kpi-sub">+3.78 pp / -0.547 vs Maia4All</div>
       </div>
       <div class="card">
-        <div class="kpi-label">23m KL-LoRA + Book</div>
+        <div class="kpi-label">23m LoRA + Book</div>
         <div class="kpi-val">57.70% / 3.582</div>
         <div class="kpi-sub">+3.27 pp vs Maia4All (~440 KB)</div>
       </div>
@@ -76,7 +76,7 @@
       <div class="card">
         <div class="chart-title">Table 1 Scaling — Top-1 Accuracy Across History Size M</div>
         <div class="chart-sub">Macro-averaged across all 110 unseen players (M = 800 &rarr; 100,000)</div>
-        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#64748b"></span>Maia2 (stock)</span><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype (released)</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock Maia-3 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m PersonalEmb</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m KL-LoRA r=8 + Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock Maia-3 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m KL-LoRA r=8 + Book</span></div>
+        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#64748b"></span>Maia2 (stock)</span><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype (released)</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock Maia-3 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m PersonalEmb</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m LoRA r=8 + Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock Maia-3 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m LoRA r=8 + Book</span></div>
         <svg viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">
 <line class="gridline" x1="52" y1="208.0" x2="518" y2="208.0" />
 <text class="axis-text" x="44" y="211.5" text-anchor="end">52.0%</text>
@@ -143,7 +143,7 @@
       <div class="card">
         <div class="chart-title">Table 1 Scaling — Perplexity Across History Size M (Lower is Better)</div>
         <div class="chart-sub">Exact F.cross_entropy perplexity across 225,280 held-out test moves</div>
-        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#64748b"></span>Maia2 (stock)</span><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype (released)</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock Maia-3 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m PersonalEmb</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m KL-LoRA r=8 + Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock Maia-3 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m KL-LoRA r=8 + Book</span></div>
+        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#64748b"></span>Maia2 (stock)</span><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype (released)</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock Maia-3 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m PersonalEmb</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m LoRA r=8 + Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock Maia-3 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m LoRA r=8 + Book</span></div>
         <svg viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">
 <line class="gridline" x1="52" y1="211.1" x2="518" y2="211.1" />
 <text class="axis-text" x="44" y="214.6" text-anchor="end">3.40</text>
@@ -215,7 +215,7 @@
       <div class="card">
         <div class="chart-title">Table 2 Breakdown at M = 100,000 by Skill Band</div>
         <div class="chart-sub">Skilled (&lt;1600, n=60) &middot; Advanced (1600–1999, n=40) &middot; Master (&ge;2000, n=10)</div>
-        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m + Book ($0)</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m KL-LoRA+Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock 79m</span><span class="legend-item"><span class="swatch" style="background:#e879f9"></span>79m + Book ($0)</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m KL-LoRA+Book</span></div>
+        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#f97316"></span>Maia4All-Prototype</span><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock 23m</span><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>23m + Book ($0)</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m LoRA+Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock 79m</span><span class="legend-item"><span class="swatch" style="background:#e879f9"></span>79m + Book ($0)</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m LoRA+Book</span></div>
         <svg viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">
 <line class="gridline" x1="50" y1="194.8" x2="526" y2="194.8" />
 <text class="axis-text" x="42" y="198.2" text-anchor="end">50.0%</text>
@@ -274,7 +274,7 @@
       <div class="card">
         <div class="chart-title">11-Bin Rating Curve at M = 100,000 (10 Players per Bin)</div>
         <div class="chart-sub">Top-1 accuracy from &lt;1100 through &ge;2000 Lichess Blitz Elo</div>
-        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock 23m</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m KL-LoRA+Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m KL-LoRA+Book</span></div>
+        <div class="legend"><span class="legend-item"><span class="swatch" style="background:#60a5fa"></span>Stock 23m</span><span class="legend-item"><span class="swatch" style="background:#22c55e"></span>23m LoRA+Book</span><span class="legend-item"><span class="swatch" style="background:#c084fc"></span>Stock 79m</span><span class="legend-item"><span class="swatch" style="background:#a855f7"></span>79m LoRA+Book</span></div>
         <svg viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">
 <line class="gridline" x1="52" y1="208.0" x2="518" y2="208.0" />
 <text class="axis-text" x="44" y="211.5" text-anchor="end">48%</text>
@@ -352,7 +352,7 @@
     </div>
 
     <div class="card">
-      <div class="chart-title">Per-Player Personalization Lift Across All 110 Unseen Players (KL-LoRA r=8 vs. Stock 79m, M=100,000)</div>
+      <div class="chart-title">Per-Player Personalization Lift Across All 110 Unseen Players (LoRA r=8 vs. Stock 79m, M=100,000)</div>
       <div class="chart-sub">Each dot is one player's &Delta; Top-1 accuracy (percentage points) across 2,048 held-out test moves</div>
       <div class="legend"><span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Skilled (<1600)</span><span class="legend-item"><span class="swatch" style="background:#a78bfa"></span>Advanced (1600–1999)</span><span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Master (>=2000)</span><span class="legend-item"><span class="swatch" style="background:#ef4444"></span>Delta <= 0</span></div>
       <svg viewBox="0 0 540 250" xmlns="http://www.w3.org/2000/svg">

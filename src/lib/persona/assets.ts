@@ -1,10 +1,12 @@
 import type { MaiaModelVariant } from "./types";
 
-export const MODEL_CACHE_NAME = "elotwin-models-v1";
+export const MODEL_CACHE_NAME = "elotwin-models-v2";
 export const MAIA_MODEL_STORAGE_KEY = "elotwin:maia-model";
 export const TEMPERATURE_STORAGE_KEY = "elotwin:temperature";
 export const DEFAULT_MAIA_MODELS_BASE_URL =
   "https://huggingface.co/cemoss17/maia3-onnx/resolve/main";
+export const DEFAULT_LORA_MODEL_URL =
+  "https://huggingface.co/anonthedev/elotwin-maia3-lora/resolve/main/maia3_23m_lora.onnx";
 export const DEFAULT_ORT_WASM_BASE_URL =
   "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist";
 
@@ -16,6 +18,7 @@ export const TEMPERATURE_STEP = 0.05;
 
 export interface ResolvedAssetUrls {
   maiaModelUrl: (variant: MaiaModelVariant) => string;
+  loraModelUrl: string;
   ortWasmPath: string;
   stockfishJsUrl: string;
   stockfishWasmUrl: string;
@@ -53,9 +56,19 @@ export function resolveAssetUrls(
       ? `${assetsPrefix}/engines/ort`
       : DEFAULT_ORT_WASM_BASE_URL;
 
+  const rawLoraModel = (process.env.NEXT_PUBLIC_LORA_MODEL_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  const loraModelUrl = rawLoraModel
+    ? rawLoraModel
+    : modelsPrefix || assetsPrefix
+      ? `${resolvedModelsPrefix}/maia3_23m_lora.onnx`
+      : DEFAULT_LORA_MODEL_URL;
+
   return {
     maiaModelUrl: (variant: MaiaModelVariant) =>
       `${resolvedModelsPrefix}/maia3_${variant}.onnx`,
+    loraModelUrl,
     ortWasmPath: `${resolvedOrtBase}/`,
     stockfishJsUrl: `${assetsPrefix}/engines/stockfish-19-lite-single.js`,
     stockfishWasmUrl: `${assetsPrefix}/engines/stockfish-19-lite-single.wasm`,

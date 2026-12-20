@@ -5,6 +5,7 @@ export const MIN_TARGET_ELO = 600;
 export const MAX_TARGET_ELO = 2600;
 export const DEFAULT_TARGET_ELO = 1500;
 export const ELO_RECENCY_HALF_LIFE_DAYS = 180;
+export const ELO_RECENT_RATED_GAMES = 25;
 
 const MS_PER_DAY = 86_400_000;
 
@@ -67,70 +68,70 @@ export function computeRecencyWeight(
   return 0.5 ** (ageDays / halfLifeDays);
 }
 
-function weightedMedian(
-  samples: Array<{ value: number; weight: number }>,
-): number | null {
-  if (samples.length === 0) return null;
-
-  const sorted = [...samples].sort((a, b) => a.value - b.value);
-  const totalWeight = sorted.reduce((sum, s) => sum + s.weight, 0);
-  const halfWeight = totalWeight / 2;
-  let cumulative = 0;
-
-  for (const sample of sorted) {
-    cumulative += sample.weight;
-    if (cumulative >= halfWeight) {
-      return Math.round(sample.value);
-    }
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return Math.round(sorted[mid]);
   }
+  return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
 
-  return Math.round(sorted[sorted.length - 1].value);
+function isRatedEloGame(game: NormalizedGame): boolean {
+  return (
+    game.rated &&
+    game.playerElo !== null &&
+    Number.isFinite(game.playerElo)
+  );
+}
+
+export function selectRecentRatedGames(
+  games: NormalizedGame[],
+  limit: number = ELO_RECENT_RATED_GAMES,
+): NormalizedGame[] {
+  return games
+    .filter(isRatedEloGame)
+    .sort((a, b) => {
+      if (b.playedAt !== a.playedAt) return b.playedAt - a.playedAt;
+      return a.id.localeCompare(b.id);
+    })
+    .slice(0, limit);
 }
 
 export function computePlatformElos(
   games: NormalizedGame[],
-  nowMs: number = Date.now(),
+  _nowMs: number = Date.now(),
 ): PlatformEloSummary {
-  const chesscomSamples: Array<{ value: number; weight: number }> = [];
-  const lichessSamples: Array<{ value: number; weight: number }> = [];
+  const recent = selectRecentRatedGames(games);
+  const chesscom: number[] = [];
+  const lichess: number[] = [];
 
-  for (const game of games) {
-    if (game.playerElo === null || !Number.isFinite(game.playerElo)) continue;
-    const weight = computeRecencyWeight(game.playedAt, nowMs);
-    if (weight <= 0) continue;
-
+  for (const game of recent) {
+    if (game.playerElo === null) continue;
     if (game.platform === "chesscom") {
-      chesscomSamples.push({ value: game.playerElo, weight });
+      chesscom.push(game.playerElo);
     } else {
-      lichessSamples.push({ value: game.playerElo, weight });
+      lichess.push(game.playerElo);
     }
   }
 
   return {
-    chesscom: weightedMedian(chesscomSamples),
-    lichess: weightedMedian(lichessSamples),
+    chesscom: median(chesscom),
+    lichess: median(lichess),
   };
 }
 
 export function computeTargetElo(
   games: NormalizedGame[],
-  nowMs: number = Date.now(),
+  _nowMs: number = Date.now(),
 ): number {
-  const weightedSamples: Array<{ value: number; weight: number }> = [];
-
-  for (const game of games) {
-    if (game.playerElo === null || !Number.isFinite(game.playerElo)) continue;
-    const elo = convertToLichessScale(game.playerElo, game.platform);
-    const weight = computeRecencyWeight(game.playedAt, nowMs);
-    if (weight > 0) {
-      weightedSamples.push({ value: elo, weight });
-    }
-  }
-
-  const median = weightedMedian(weightedSamples);
-  if (median === null) {
+  const converted = selectRecentRatedGames(games).map((game) =>
+    convertToLichessScale(game.playerElo as number, game.platform),
+  );
+  const value = median(converted);
+  if (value === null) {
     return DEFAULT_TARGET_ELO;
   }
-
-  return clampElo(median);
+  return clampElo(value);
 }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NormalizedGame } from "@/lib/ingestion/types";
 import {
+  DEFAULT_LORA_MODEL_URL,
   DEFAULT_MAIA_MODEL,
   DEFAULT_MAIA_MODELS_BASE_URL,
   DEFAULT_ORT_WASM_BASE_URL,
@@ -72,6 +73,7 @@ describe("position parser, asset resolution, storage, and engine degradation", (
   const originalAssetsBase = process.env.NEXT_PUBLIC_ASSETS_BASE_URL;
   const originalModelsBase = process.env.NEXT_PUBLIC_MODELS_BASE_URL;
   const originalOrtBase = process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL;
+  const originalLoraModel = process.env.NEXT_PUBLIC_LORA_MODEL_URL;
 
   afterEach(() => {
     if (originalAssetsBase === undefined) {
@@ -88,6 +90,11 @@ describe("position parser, asset resolution, storage, and engine degradation", (
       delete process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL;
     } else {
       process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL = originalOrtBase;
+    }
+    if (originalLoraModel === undefined) {
+      delete process.env.NEXT_PUBLIC_LORA_MODEL_URL;
+    } else {
+      process.env.NEXT_PUBLIC_LORA_MODEL_URL = originalLoraModel;
     }
     vi.restoreAllMocks();
   });
@@ -168,6 +175,8 @@ describe("position parser, asset resolution, storage, and engine degradation", (
     delete process.env.NEXT_PUBLIC_ASSETS_BASE_URL;
     delete process.env.NEXT_PUBLIC_MODELS_BASE_URL;
     delete process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL;
+    delete process.env.NEXT_PUBLIC_LORA_MODEL_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     const defaultUrls = resolveAssetUrls();
     expect(defaultUrls.maiaModelUrl("5m")).toBe(
       `${DEFAULT_MAIA_MODELS_BASE_URL}/maia3_5m.onnx`,
@@ -175,6 +184,7 @@ describe("position parser, asset resolution, storage, and engine degradation", (
     expect(defaultUrls.maiaModelUrl("23m")).toBe(
       `${DEFAULT_MAIA_MODELS_BASE_URL}/maia3_23m.onnx`,
     );
+    expect(defaultUrls.loraModelUrl).toBe(DEFAULT_LORA_MODEL_URL);
     expect(defaultUrls.ortWasmPath).toBe(`${DEFAULT_ORT_WASM_BASE_URL}/`);
     expect(defaultUrls.stockfishJsUrl).toBe(
       "/engines/stockfish-19-lite-single.js",
@@ -197,10 +207,12 @@ describe("position parser, asset resolution, storage, and engine degradation", (
       "https://huggingface.co/elotwin/models/resolve/main/";
     process.env.NEXT_PUBLIC_ORT_WASM_BASE_URL =
       "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+    process.env.NEXT_PUBLIC_LORA_MODEL_URL = "/models/maia3_23m_lora.onnx";
     const overrideUrls = resolveAssetUrls();
     expect(overrideUrls.maiaModelUrl("23m")).toBe(
       "https://huggingface.co/elotwin/models/resolve/main/maia3_23m.onnx",
     );
+    expect(overrideUrls.loraModelUrl).toBe("/models/maia3_23m_lora.onnx");
     expect(overrideUrls.ortWasmPath).toBe(
       "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/",
     );

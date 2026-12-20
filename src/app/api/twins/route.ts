@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { runTwinDeltaSync } from "@/lib/cache/delta-sync";
 import { isStaleForDeltaSync, isSyncLocked } from "@/lib/cache/keys";
 import { isSupabaseConfigured } from "@/lib/cache/supabase";
+import { hasLoraAdapter } from "@/lib/cache/lora-repository";
 import { getCachedTwin, touchTwinAccess } from "@/lib/cache/twin-repository";
 import { INVALID_USERNAME_ERROR, RATE_LIMIT_ERROR } from "@/lib/ingestion/messages";
 import { enforceRateLimits } from "@/lib/security/guard";
@@ -95,6 +96,15 @@ export async function GET(request: Request) {
       console.warn("[EloTwin] Could not schedule twin SWR task:", err);
     }
 
+    let loraAvailable = false;
+    if (cached.row.is_featured) {
+      try {
+        loraAvailable = await hasLoraAdapter(chesscom, lichess);
+      } catch (err) {
+        console.warn("[EloTwin] LoRA adapter lookup failed:", err);
+      }
+    }
+
     const payload = {
       hit: true,
       configured: true,
@@ -109,6 +119,7 @@ export async function GET(request: Request) {
         lastGameAt: cached.row.last_game_at,
         isFeatured: cached.row.is_featured,
         deltaSyncScheduled: shouldDeltaSync,
+        loraAvailable,
       },
     };
 

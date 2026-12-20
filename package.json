@@ -10,6 +10,9 @@
     "test": "vitest run",
     "bench": "tsx scripts/bench.mts",
     "seed:featured": "tsx scripts/seed-featured.mts",
+    "recompute:featured-elo": "tsx scripts/recompute-featured-elo.mts",
+    "lora:dump": "tsx scripts/dump-featured-games.mts",
+    "lora:upload": "tsx scripts/upload-lora.mts",
     "modal": "MODAL_IMAGE_BUILDER_VERSION=2025.06 .cache/modal/.venv/bin/modal"
   },
   "dependencies": {

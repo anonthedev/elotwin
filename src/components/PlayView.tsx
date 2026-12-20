@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { BenchmarkLink } from "@/components/BenchmarkLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -320,6 +321,7 @@ function PlayViewClient() {
   const games = useEloTwinStore((s) => s.games);
   const cachedProfile = useEloTwinStore((s) => s.cachedProfile);
   const loadedFromCache = useEloTwinStore((s) => s.loadedFromCache);
+  const loraAvailable = useEloTwinStore((s) => s.loraAvailable);
   const warnings = useEloTwinStore((s) => s.warnings);
   const notices = useEloTwinStore((s) => s.notices);
   const errors = useEloTwinStore((s) => s.errors);
@@ -387,6 +389,8 @@ function PlayViewClient() {
   const [maiaProvider, setMaiaProvider] = useState<"webgpu" | "wasm" | null>(
     null,
   );
+  const [loraActive, setLoraActive] = useState(false);
+  const loraAdapterRef = useRef<ArrayBuffer | null>(null);
 
   const [calibrationState, setCalibrationState] = useState<{
     lookupId: number;
@@ -613,6 +617,65 @@ function PlayViewClient() {
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || isEngineInitializing || !availability.maiaReady) return;
+
+    let cancelled = false;
+    const loadAdapter = async () => {
+      if (!loadedFromCache || !loraAvailable) {
+        loraAdapterRef.current = null;
+        await engine.setLoraAdapter(null);
+        if (!cancelled) setLoraActive(false);
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (effectiveChesscom) params.set("chesscom", effectiveChesscom);
+      if (effectiveLichess) params.set("lichess", effectiveLichess);
+      try {
+        const response = await fetch(`/api/twins/lora?${params.toString()}`);
+        if (!response.ok) {
+          loraAdapterRef.current = null;
+          await engine.setLoraAdapter(null);
+          if (!cancelled) setLoraActive(false);
+          return;
+        }
+        const bytes = await response.arrayBuffer();
+        if (cancelled) return;
+        loraAdapterRef.current = bytes.slice(0);
+        if (modelVariant !== "23m") {
+          setModelVariant("23m");
+          await engine.switchMaiaModel("23m");
+        }
+        const active = await engine.setLoraAdapter(bytes);
+        if (!cancelled) {
+          setLoraActive(active);
+          setMaiaProvider(engine.getMaiaProvider());
+        }
+      } catch {
+        if (!cancelled) {
+          loraAdapterRef.current = null;
+          await engine.setLoraAdapter(null);
+          setLoraActive(false);
+        }
+      }
+    };
+
+    void loadAdapter();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    availability.maiaReady,
+    effectiveChesscom,
+    effectiveLichess,
+    isEngineInitializing,
+    loadedFromCache,
+    lookupId,
+    loraAvailable,
+  ]);
 
   // Run background Stockfish blunder-rate calibration once per unmeasured twin lookup.
   useEffect(() => {
@@ -867,6 +930,13 @@ function PlayViewClient() {
 
     setIsSwitchingModel(true);
     const status = await engine.switchMaiaModel(nextVariant);
+    if (nextVariant === "23m" && loraAdapterRef.current) {
+      const active = await engine.setLoraAdapter(loraAdapterRef.current.slice(0));
+      setLoraActive(active);
+    } else {
+      await engine.setLoraAdapter(null);
+      setLoraActive(false);
+    }
     setAvailability(status);
     setMaiaProvider(engine.getMaiaProvider());
     setIsSwitchingModel(false);
@@ -1403,6 +1473,7 @@ function PlayViewClient() {
             ))}
           </div>
 
+          <BenchmarkLink />
           <Button asChild variant="outline" size="sm">
             <Link href={buildPrepUrl(effectiveChesscom, effectiveLichess)}>
               <BookOpen className="size-3.5" />
@@ -2106,6 +2177,14 @@ function PlayViewClient() {
                         className="border-brass/30 font-mono text-[10px] text-brass"
                       >
                         {maiaProvider === "webgpu" ? "WebGPU" : "WASM"}
+                      </Badge>
+                    )}
+                    {loraActive && (
+                      <Badge
+                        variant="secondary"
+                        className="border-brass/30 font-mono text-[10px] text-brass"
+                      >
+                        Personalized
                       </Badge>
                     )}
                   </Label>

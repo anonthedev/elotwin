@@ -23,6 +23,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { BenchmarkLink } from "@/components/BenchmarkLink";
 import { ChessBoard } from "@/components/ChessBoard";
 import { EvalBar } from "@/components/EvalBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -1072,6 +1073,7 @@ function PrepViewClient() {
               </button>
             ))}
           </div>
+          <BenchmarkLink />
           <Button asChild variant="outline" size="sm">
             <Link href={buildPlayUrl(activeChesscom, activeLichess)}>
               <Swords className="size-3.5" />
