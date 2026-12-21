@@ -34,6 +34,7 @@
     "onnxruntime-web": "^1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "^0.35.6",
     "stockfish": "^19.0.2",
     "tailwind-merge": "^3.7.3",
     "zustand": "^5.1.0"

@@ -4,6 +4,8 @@ import {
   JetBrains_Mono,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { siteOgMetadata } from "@/lib/og/metadata";
+import { getMetadataBase } from "@/lib/og/site-url";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -26,9 +28,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EloTwin — Play Any Chess Player's AI Twin",
-  description:
-    "Play against an AI chess twin modeled on any Lichess or Chess.com player's real openings, Elo, and playing style.",
+  metadataBase: getMetadataBase(),
+  ...siteOgMetadata(),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
