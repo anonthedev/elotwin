@@ -2,19 +2,13 @@
 \section{Five-player full-game pilot}
 \label{app:pilot}
 
-Before the $55$-player cohort in Section~\ref{sec:fullgame}, we ran a pilot on five accounts.
-The accounts are \texttt{anonthedev}, \texttt{thibault}, \texttt{EricRosen}, \texttt{GothamChess}, and \texttt{Hikaru}.
-Their Maia-3 Lichess ratings are $903$, $1731$, $2571$, $2600$, and $2600$.
-The split is chronological $80/20$, with at most $1{,}000$ games per player.
-The pilot has $3{,}441$ training games, $861$ test games, and $32{,}876$ test positions.
-Three of the five accounts are at or near $2600$, and one is the author's account.
-The five accounts are excluded from the $55$-player cohort.
+Before collecting the $55$-player cohort in Section~\ref{sec:fullgame}, I ran a smaller pilot on five accounts: \texttt{anonthedev}, \texttt{thibault}, \texttt{EricRosen}, \texttt{GothamChess}, and \texttt{Hikaru}, whose Maia-3 Lichess ratings are $903$, $1731$, $2571$, $2600$, and $2600$.
+Each player's games (capped at $1{,}000$) were split chronologically $80/20$, giving $3{,}441$ training games, $861$ test games, and $32{,}876$ test positions.
+Because three of the five players sit at or near $2600$ and one of them is my own account, all five were kept out of the $55$-player benchmark.
 
-Table~\ref{tab:pilot-5m} reports the browser baseline on Maia-3 \texttt{5m}.
-Stock \texttt{5m} scores $56.5\%$ top-1 overall.
-The opening book and style adjustment raise that to $58.7\%$.
-The Stockfish filter leaves the overall score at $58.7\%$.
-On ply $21$ and later, stock \texttt{5m} scores $57.0\%$, and both browser systems score $57.1\%$.
+Table~\ref{tab:pilot-5m} shows the browser-side baseline on Maia-3 \texttt{5m}.
+Stock \texttt{5m} gets $56.5\%$ top-1 overall; adding the opening book and style adjustment brings it to $58.7\%$, and the Stockfish blunder filter leaves it at $58.7\%$.
+Past ply $20$, though, stock \texttt{5m} scores $57.0\%$ and both browser variants sit at $57.1\%$, showing that the client heuristics barely affect middlegame and endgame move matching.
 
 \begin{table}[t]
   \centering
@@ -30,8 +24,8 @@ On ply $21$ and later, stock \texttt{5m} scores $57.0\%$, and both browser syste
   \end{tabular}
 \end{table}
 
-Tables~\ref{tab:pilot-top1} and~\ref{tab:pilot-ppl} report the same split with LoRA on \texttt{23m} and \texttt{79m}.
-On \texttt{79m}, LoRA scores $59.56\%$ on plies $1$ to $20$, and LoRA plus the book scores $65.45\%$.
+Tables~\ref{tab:pilot-top1} and~\ref{tab:pilot-ppl} report the same chronological split with LoRA on \texttt{23m} and \texttt{79m}.
+Here \texttt{79m} LoRA reaches $59.56\%$ on plies $1$--$20$, and layering the opening book on top jumps it to $65.45\%$.
 
 \begin{table}[t]
   \centering

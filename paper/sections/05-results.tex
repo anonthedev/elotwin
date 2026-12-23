@@ -1,14 +1,12 @@
 \section{Main results}
 \label{sec:results}
 
-This section reports results on Maia4All's $110$-player unseen cohort, with $225{,}280$ test positions.
-All numbers are macro averages over players.
-Maia-2 and Maia4All rows are the published numbers from the Maia4All repository and paper~\citep{tang2025maia4all}.
+Here I evaluate all systems on Maia4All's $110$-player unseen cohort ($225{,}280$ test positions), macro-averaged equally across players.
+Maia-2 and Maia4All rows in the tables come straight from the published numbers in the Maia4All paper and repository~\citep{tang2025maia4all}.
 
 \subsection{Full-history accuracy and perplexity}
 
-Table~\ref{tab:maia4all-table2} reports top-1 accuracy, top-3 accuracy, and perplexity at $M = 100{,}000$.
-Table~\ref{tab:maia4all-bands} reports top-1 accuracy by skill band.
+Tables~\ref{tab:maia4all-table2} and~\ref{tab:maia4all-bands} summarize performance at the full $M = 100{,}000$ budget, overall and broken down by skill band.
 
 \begin{table}[t]
   \centering
@@ -59,31 +57,22 @@ Table~\ref{tab:maia4all-bands} reports top-1 accuracy by skill band.
   \end{tabular}
 \end{table}
 
-On Maia-3 \texttt{79m}, rank-8 LoRA raises top-1 accuracy from $54.07\%$ to $58.17\%$ and lowers perplexity from $4.080$ to $3.514$.
-The top-1 gain is $4.10$ points, with a paired bootstrap $95\%$ interval of $[+3.76, +4.46]$.
-The perplexity drop is $0.566$, with interval $[-0.631, -0.508]$.
-LoRA raises top-1 accuracy and lowers perplexity on all $110$ players.
-Top-3 accuracy rises from $81.74\%$ to $85.08\%$.
-The $128$-dimensional embedding on the same frozen backbone gains $0.72$ points, with interval $[+0.55, +0.91]$ and $90/110$ wins.
-LoRA beats that embedding by $3.38$ points, with interval $[+3.08, +3.68]$ and $110/110$ wins.
-The released Maia4All-Prototype scores $54.43\%$ and $4.058$.
-Maia-3 \texttt{79m} with LoRA is $3.74$ top-1 points higher and $0.544$ perplexity lower.
-With the opening book, the gaps are $3.78$ points and $0.547$ perplexity.
+Attaching rank-8 LoRA to Maia-3 \texttt{79m} lifts top-1 accuracy from $54.07\%$ to $58.17\%$ ($+4.10$ points, $95\%$ paired bootstrap CI $[+3.76, +4.46]$) and cuts perplexity from $4.080$ to $3.514$ ($-0.566$, CI $[-0.631, -0.508]$).
+Top-3 accuracy climbs from $81.74\%$ to $85.08\%$, and every single one of the $110$ players improves on both accuracy and perplexity.
+Tuning just the $128$-dimensional rating embedding on the same frozen model helps far less: it gains $0.72$ points (CI $[+0.55, +0.91]$, $90/110$ wins), leaving LoRA ahead of the embedding by $3.38$ points (CI $[+3.08, +3.68]$) with $110/110$ wins.
+Relative to the released Maia4All-Prototype ($54.43\%$ top-1, $4.058$ perplexity), \texttt{79m} LoRA sits $3.74$ points higher in top-1 and $0.544$ lower in perplexity, expanding slightly to $3.78$ points and $0.547$ perplexity once the opening book is added.
 
-The smaller \texttt{23m} backbone follows the same pattern.
-Rank-8 LoRA on \texttt{23m} reaches $57.61\%$ top-1 and $3.589$ perplexity.
-That is $3.96$ points over stock \texttt{23m}, with interval $[+3.62, +4.31]$ and $110/110$ wins in both top-1 and perplexity.
-Adapted \texttt{23m} is $3.53$ top-1 points ahead of stock \texttt{79m}, with interval $[+3.18, +3.91]$, $108/110$ top-1 wins, and $110/110$ perplexity wins.
-Adapted \texttt{79m} is $0.57$ top-1 points ahead of adapted \texttt{23m}, with interval $[+0.44, +0.69]$, $90/110$ top-1 wins, and $110/110$ perplexity wins.
+The smaller \texttt{23m} checkpoint behaves the same way, hitting $57.61\%$ top-1 and $3.589$ perplexity with LoRA ($+3.96$ points over stock \texttt{23m}, CI $[+3.62, +4.31]$, $110/110$ wins on both metrics).
+An adapted \texttt{23m} model even beats an unadapted \texttt{79m} model by $3.53$ top-1 points (CI $[+3.18, +3.91]$, winning on $108/110$ players in top-1 and all $110/110$ in perplexity).
+Going from adapted \texttt{23m} to adapted \texttt{79m} still helps, adding $0.57$ top-1 points (CI $[+0.44, +0.69]$, $90/110$ top-1 wins and $110/110$ perplexity wins), though the gap between a personalized small model and a personalized large model is much narrower than the personalization jump itself.
 
-The gains hold in all three skill bands and all $11$ rating bins.
-On \texttt{79m}, LoRA adds $4.51$ top-1 points on Skilled players, $3.62$ on Advanced players, and $3.55$ on Master players.
-Across the $11$ bins, the gain of \texttt{79m} LoRA over stock \texttt{79m} ranges from $3.15$ points in the $1900$ to $1999$ bin to $5.11$ points in the bin below $1100$.
+These improvements show up across all three skill bands and all $11$ rating bins.
+On \texttt{79m}, LoRA adds $4.51$ top-1 points for Skilled players, $3.62$ for Advanced players, and $3.55$ for Master players.
+Looking bin by bin across the $11$ rating brackets, the gain over stock \texttt{79m} ranges from $3.15$ points in the $1900$--$1999$ bin up to $5.11$ points in the under-$1100$ bin, where individual habits vary the most.
 
 \subsection{Scaling with player history}
 
-Table~\ref{tab:maia4all-table1} shows top-1 accuracy and perplexity as the training budget $M$ grows from $800$ to $20{,}000$ positions.
-Column order matches Table~1 of~\citet{tang2025maia4all}.
+Table~\ref{tab:maia4all-table1} tracks accuracy and perplexity as the training prefix grows from $M = 800$ up to $20{,}000$ positions, keeping the same column ordering as Table~1 of~\citet{tang2025maia4all}.
 
 \begin{table}[t]
   \centering
@@ -105,22 +94,19 @@ Column order matches Table~1 of~\citet{tang2025maia4all}.
   \end{tabular}
 \end{table}
 
-At $M = 800$ positions, Maia-3 \texttt{79m} with LoRA reaches $54.83\%$ top-1 and $3.957$ perplexity.
-That is $0.76$ points over stock \texttt{79m}, with interval $[+0.59, +0.93]$ and $87/110$ wins.
-It is also above the released Maia4All-Prototype at $M = 100{,}000$, which scores $54.43\%$ and $4.058$.
-Maia-3 \texttt{23m} with LoRA reaches $54.37\%$ and $4.021$ at $M = 800$.
-The release stores no game identifiers.
-Ply resets in the training files put $800$ positions at about $34$ games per player on average.
+Even at the smallest budget ($M = 800$ positions, roughly $34$ games per player based on ply resets since the release carries no game IDs), \texttt{79m} LoRA reaches $54.83\%$ top-1 and $3.957$ perplexity.
+That is $+0.76$ points above stock \texttt{79m} (CI $[+0.59, +0.93]$, $87/110$ wins), and it already clears the released Maia4All-Prototype's full-history score of $54.43\%$ and $4.058$ at $M = 100{,}000$.
+On the same $800$-position slice, \texttt{23m} LoRA reaches $54.37\%$ and $4.021$.
 
-The embedding saturates as $M$ grows.
-On \texttt{79m}, the embedding rises from $54.37\%$ at $M = 800$ to $54.80\%$ at $M = 100{,}000$, a range of $0.43$ points.
-Over the same range, \texttt{79m} LoRA rises from $54.83\%$ to $58.17\%$.
-At $M = 20{,}000$, \texttt{79m} LoRA beats stock \texttt{79m} by $2.92$ points, with interval $[+2.57, +3.27]$, $107/110$ top-1 wins, and $108/110$ perplexity wins.
+Where the two personalization methods really diverge is as data grows.
+The $128$-dimensional embedding hits a ceiling quickly: on \texttt{79m}, it inches from $54.37\%$ at $M = 800$ to $54.80\%$ at $M = 100{,}000$, a total span of just $0.43$ points.
+Over that same stretch, \texttt{79m} LoRA keeps climbing from $54.83\%$ to $58.17\%$.
+By $M = 20{,}000$, \texttt{79m} LoRA is already $2.92$ points ahead of stock \texttt{79m} (CI $[+2.57, +3.27]$, winning on $107/110$ players in top-1 and $108/110$ in perplexity).
 
 \subsection{Phase decomposition on Maia4All}
 
-The release removes plies $1$ through $10$, so the opening book can match only on plies $11$ to $30$.
-Table~\ref{tab:maia4all-phase} splits the $225{,}280$ test positions into $87{,}751$ positions on plies $11$ to $30$ and $137{,}529$ positions on ply $31$ and later.
+Because Maia4All drops plies $1$--$10$, the opening book can only fire on plies $11$--$30$.
+To check whether LoRA is merely memorizing early-game lines or actually learning how a player handles unfamiliar positions, Table~\ref{tab:maia4all-phase} splits the $225{,}280$ test positions into early play ($87{,}751$ positions on plies $11$--$30$) and late play ($137{,}529$ positions on ply $31$ and later).
 
 \begin{table}[t]
   \centering
@@ -145,21 +131,18 @@ Table~\ref{tab:maia4all-phase} splits the $225{,}280$ test positions into $87{,}
   \end{tabular}
 \end{table}
 
-On ply $31$ and later, Maia-3 \texttt{79m} with LoRA raises top-1 accuracy from $55.95\%$ to $58.49\%$.
-The gain is $2.55$ points, with interval $[+2.28, +2.82]$ and $109/110$ top-1 wins.
-Perplexity falls from $3.824$ to $3.466$, a drop of $0.359$ with interval $[-0.409, -0.315]$ and $110/110$ wins.
-On \texttt{23m}, the late-game gain is $2.47$ points, with interval $[+2.20, +2.75]$, $105/110$ top-1 wins, and $110/110$ perplexity wins.
+On ply $31$ and later, where exact position lookup cannot apply, \texttt{79m} LoRA still lifts top-1 accuracy from $55.95\%$ to $58.49\%$ ($+2.55$ points, CI $[+2.28, +2.82]$, $109/110$ wins) and brings perplexity down from $3.824$ to $3.466$ ($-0.359$, CI $[-0.409, -0.315]$, $110/110$ wins).
+The \texttt{23m} adapter shows almost the same late-game jump: $+2.47$ points (CI $[+2.20, +2.75]$), winning on $105/110$ players in top-1 and $110/110$ in perplexity.
 
-The opening book matches $3.5\%$ of all test positions and $9.2\%$ of plies $11$ to $30$.
-Over stock \texttt{79m}, the book adds $1.39$ points on plies $11$ to $30$ and $0.54$ points overall.
-Over \texttt{79m} LoRA, it adds $0.09$ points on plies $11$ to $30$ and $0.04$ points overall, with overall interval $[+0.00, +0.07]$.
-Section~\ref{sec:fullgame} measures the book on complete games, where plies $1$ to $10$ remain.
+The opening book only matches $3.5\%$ of all test positions on this cohort ($9.2\%$ of plies $11$--$30$).
+Over stock \texttt{79m}, that is enough for $+1.39$ points on plies $11$--$30$ and $+0.54$ points overall.
+Once LoRA is already active, though, the book adds almost nothing here: just $+0.09$ points on plies $11$--$30$ and $+0.04$ overall (CI $[+0.00, +0.07]$).
+That picture changes completely once plies $1$--$10$ are put back in, as Section~\ref{sec:fullgame} shows.
 
 \subsection{Adapter size and training cost}
 
-On Maia-3 \texttt{23m}, the rank-8 adapter has $219{,}904$ trainable parameters, $430$\,KB in fp16.
-On one NVIDIA L40S GPU, LoRA training takes a mean of $8.0$\,s per player at $M = 8{,}000$, $11.9$\,s at $M = 20{,}000$, and $41.5$\,s at $M = 100{,}000$.
-At $\$1.95$ per GPU-hour, the $M = 100{,}000$ run costs about $\$0.02$ per player.
-On Maia-3 \texttt{79m}, the adapter has $436{,}992$ parameters, $854$\,KB in fp16.
-Training takes $18.4$\,s at $M = 8{,}000$, $27.4$\,s at $M = 20{,}000$, and $95.5$\,s at $M = 100{,}000$, about $\$0.05$ per player at the largest budget.
-The five-budget sweep across all $110$ players used $3.23$ L40S-hours and $\$6.30$ for \texttt{23m}, and $6.54$ L40S-hours and $\$12.75$ for \texttt{79m}.
+Per-player LoRA is also cheap to train and store.
+On \texttt{23m}, the rank-8 adapter has $219{,}904$ parameters ($430$\,KB in fp16).
+Running on a single NVIDIA L40S GPU, training takes an average of $8.0$\,s per player at $M = 8{,}000$, $11.9$\,s at $M = 20{,}000$, and $41.5$\,s at $M = 100{,}000$; at $\$1.95$ per GPU-hour, a full $M = 100{,}000$ fit costs roughly $\$0.02$.
+The \texttt{79m} adapter ($436{,}992$ parameters, $854$\,KB in fp16) trains in $18.4$\,s at $M = 8{,}000$, $27.4$\,s at $M = 20{,}000$, and $95.5$\,s at $M = 100{,}000$, or about $\$0.05$ per player at the largest budget.
+Running the entire five-budget sweep across all $110$ players took $3.23$ L40S-hours ($\$6.30$) for \texttt{23m} and $6.54$ L40S-hours ($\$12.75$) for \texttt{79m}.

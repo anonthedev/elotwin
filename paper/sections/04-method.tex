@@ -3,54 +3,47 @@
 
 \subsection{Backbone}
 
-We use the released Maia-3 checkpoints \texttt{23m} and \texttt{79m}~\citep{monroe2026chessformer}, named by their parameter counts, and keep their weights frozen.
-Maia-3 treats the board as $64$ square tokens.
-Each token holds $96$ binary features, the $12$ piece planes of the current board and of the seven boards before it.
-The token is concatenated with a learned embedding of the player's rating and an embedding of the opponent's rating, and a linear layer, \texttt{token\_projection}, maps the result to the model width.
-A stack of transformer encoder layers follows.
-Each layer has a feed-forward block with two linear maps, \texttt{linear1} and \texttt{linear2}.
-The move head projects every square into an origin vector and a destination vector with \texttt{proj\_sq\_from} and \texttt{proj\_sq\_to}, and scores each origin and destination pair by a scaled dot product.
-These $4{,}096$ scores, plus $256$ promotion scores, form the move vocabulary of $4{,}352$ entries.
-Illegal moves are masked before the softmax.
-Positions with Black to move are mirrored, so the model always plays from White's side.
+I build on the released Maia-3 \texttt{23m} and \texttt{79m} checkpoints~\citep{monroe2026chessformer} (named by parameter count) and keep all base weights frozen.
+Maia-3 represents a chess position as $64$ square tokens, each carrying $96$ binary features: the $12$ piece planes of the current board stacked with those of the previous seven boards.
+Each token is concatenated with learned embeddings for the player's rating and the opponent's rating, then projected to the model width through a linear layer called \texttt{token\_projection}.
+A stack of transformer encoder blocks follows, where each feed-forward block consists of two linear layers, \texttt{linear1} and \texttt{linear2}.
+At the output, the move head projects every square into an origin vector (\texttt{proj\_sq\_from}) and a destination vector (\texttt{proj\_sq\_to}), scoring every origin-destination pair via a scaled dot product.
+Together with $256$ promotion entries, these $4{,}096$ square-pair scores form a $4{,}352$-move vocabulary.
+Illegal moves are masked out before the softmax, and Black-to-move positions are mirrored so the network always sees the board from White's side.
 
 \subsection{Per-player LoRA}
 
-For a frozen weight matrix $W$, LoRA replaces the map $x \mapsto Wx$ with
+For any frozen weight matrix $W$, LoRA turns $x \mapsto Wx$ into
 \begin{equation}
   x \mapsto Wx + \frac{\alpha}{r} B A x,
 \end{equation}
-where $A \in \mathbb{R}^{r \times d_{\mathrm{in}}}$ and $B \in \mathbb{R}^{d_{\mathrm{out}} \times r}$ are trained~\citep{hu2022lora}.
-We use rank $r = 8$, scale $\alpha = 16$, and dropout $0.1$ on the adapter input.
-$A$ is initialized with Kaiming-uniform values and $B$ with zeros, so the adapted model starts identical to the stock model.
-We attach adapters to \texttt{token\_projection}, to \texttt{linear1} and \texttt{linear2} in every encoder layer, and to \texttt{proj\_sq\_from} and \texttt{proj\_sq\_to}.
-The attention projections stay frozen.
-The adapter has $219{,}904$ parameters on \texttt{23m} and $436{,}992$ on \texttt{79m}, about $430$\,KB and $854$\,KB in fp16.
+where $A \in \mathbb{R}^{r \times d_{\mathrm{in}}}$ and $B \in \mathbb{R}^{d_{\mathrm{out}} \times r}$ are the only trainable weights~\citep{hu2022lora}.
+I use rank $r = 8$, scale $\alpha = 16$, and $0.1$ dropout on the adapter input.
+Initializing $A$ with Kaiming-uniform values and $B$ with zeros guarantees that the model starts out identical to stock Maia-3 at step zero.
+Adapters attach to \texttt{token\_projection}, to \texttt{linear1} and \texttt{linear2} inside every encoder layer, and to both move-head projections (\texttt{proj\_sq\_from} and \texttt{proj\_sq\_to}), while attention projections remain frozen.
+That adds $219{,}904$ trainable parameters on \texttt{23m} and $436{,}992$ on \texttt{79m}, which comes out to roughly $430$\,KB and $854$\,KB in fp16.
 
-Let $p_\theta$ be the adapted model and $p_0$ the stock model, both restricted to legal moves.
-The training loss on a position $s$ with played move $a$ is
+Writing $p_\theta$ for the adapted model and $p_0$ for the frozen base model (both masked to legal moves), the loss on a position $s$ with played move $a$ is
 \begin{equation}
   \mathcal{L}(s, a) = -\log p_\theta(a \mid s) + \beta \, \mathrm{KL}\big(p_0(\cdot \mid s) \,\|\, p_\theta(\cdot \mid s)\big),
 \end{equation}
 with $\beta = 0.2$.
-The KL term keeps the adapter close to the stock distribution on moves the player did not play.
-We compute $p_0$ once per player before training and cache it.
-On an 11-player subset of the Maia4All cohort, top-1 accuracy with $\beta = 0$ and $\beta = 0.2$ differs by at most $0.14$ points at the budgets we tested.
-Section~\ref{sec:ablations} reports the full sweep.
+The KL term anchors the adapter to stock Maia-3 on alternative moves the player did not happen to play in that game.
+Because the base model is frozen, I compute $p_0$ once per player ahead of time and cache it.
+Accuracy is not very sensitive to this weight when $\beta$ is small: on an $11$-player slice of the Maia4All cohort, $\beta = 0$ and $\beta = 0.2$ stay within $0.14$ top-1 points of each other across all tested budgets (see Section~\ref{sec:ablations} for the full sweep).
 
 \subsection{Training and checkpoint selection}
 
-We train with AdamW at learning rate $3 \times 10^{-4}$ and weight decay $0.01$, a cosine decay to zero, batch size $256$, and gradient clipping at norm $1.0$.
-The backbone runs in bfloat16 and the adapter weights are kept in fp32.
-The number of epochs depends on the history budget (Table~\ref{tab:schedule}).
+All adapters train with AdamW at learning rate $3 \times 10^{-4}$, weight decay $0.01$, cosine decay to zero, batch size $256$, and gradient norm clipping at $1.0$.
+The frozen backbone runs in bfloat16 while the adapter parameters stay in fp32.
+Epoch counts vary with the history budget $M$, as listed in Table~\ref{tab:schedule}.
 
-Checkpoint selection uses only the training prefix.
-On the Maia4All cohort, the last $10\%$ of the first $\min(M, N_u)$ training positions, with at least $120$ and at most $2{,}048$ positions, form a validation set, and the adapter trains on the rest.
-Because the training positions are in chronological order, the validation positions are the most recent ones in the prefix.
-We evaluate validation loss at the end of selected epochs (Table~\ref{tab:schedule}), and also at the middle of each epoch for $M = 100{,}000$.
-The stock model is included as a candidate with epoch $0$.
-The checkpoint with the lowest validation loss is kept, so a player whose adapter never beats the stock model on validation is served by the stock model.
-On the full-game cohort, the validation set is the latest $10\%$ of training games, with at least $12$ games, the schedule is five epochs with validation after each, and validation loss is measured on positions at ply $21$ and later.
+Checkpoint selection never touches the test set.
+On the Maia4All cohort, the final $10\%$ of the player's $\min(M, N_u)$ training prefix (clamped between $120$ and $2{,}048$ positions) is held out for validation, and training runs on the earlier portion.
+Since positions are ordered chronologically, validation always tests on the player's most recent games inside that prefix.
+I check validation loss at the intervals shown in Table~\ref{tab:schedule}, plus halfway through each epoch when $M = 100{,}000$.
+Because epoch $0$ (the unmodified stock model) sits in the candidate pool, any adapter that fails to beat stock Maia-3 on validation is discarded and the player keeps the base model.
+On the $55$-player full-game cohort, validation is the latest $10\%$ of training games (at least $12$ games), training runs for five epochs with validation after every epoch, and selection uses validation loss on ply $21$ and later so opening memorization does not mask overfitting in the middlegame.
 
 \begin{table}[t]
   \centering
@@ -71,38 +64,34 @@ On the full-game cohort, the validation set is the latest $10\%$ of training gam
 
 \subsection{Personal rating embedding}
 
-The embedding control keeps every Maia-3 weight frozen and trains only the player's rating input.
-The $128$-dimensional rating embedding $e$ starts at Maia-3's embedding $e_0$ of the player's rating.
-The opponent embedding stays fixed at $e_0$.
-The loss is $-\log p(a \mid s; e) + 10^{-3}\,\lVert e - e_0 \rVert^2$, optimized with Adam at batch size $512$.
-Validation and fallback follow the LoRA procedure.
-On the full-game cohort the embedding trains for six epochs at learning rate $0.01$.
-This control matches the size of the individual embedding that Maia4All fits, on the same backbone as our adapter.
+To test whether a compact player vector is enough on Maia-3, I include an embedding control that leaves every network weight frozen and optimizes only the player's $128$-dimensional rating embedding $e$.
+It starts at Maia-3's standard embedding $e_0$ for that rating, while the opponent embedding remains fixed at $e_0$.
+I optimize $-\log p(a \mid s; e) + 10^{-3}\,\lVert e - e_0 \rVert^2$ with Adam at batch size $512$, using the same validation split and stock fallback as LoRA.
+On the full-game cohort, the embedding runs for six epochs at learning rate $0.01$.
+This matches the $128$-dimensional footprint of Maia4All's individual embedding, evaluated on the exact same backbone as my LoRA adapters.
 
 \subsection{Opening book}
 
-The book is the opening component of the EloTwin system.
-For each position at ply $30$ or earlier in the player's training games in which the player was to move, it stores the moves the player chose with their weights.
-Positions are identified by piece placement, side to move, castling rights, and en passant square.
-At test time, if the position is in the book and its total weight $n$ is at least $0.25$, the move distribution becomes
+The opening book is pulled directly from EloTwin.
+For every position at ply $30$ or earlier in the player's training games where it is their turn to move, the book records the moves they played along with move weights.
+Positions are keyed by piece placement, side to move, castling rights, and en passant square.
+At test time, whenever a position exists in the book with total weight $n \ge 0.25$, the model's distribution $p$ is blended with the player's empirical frequencies:
 \begin{equation}
   p_{\mathrm{book}}(m \mid s) = \frac{c(m) + \alpha_u \, p(m \mid s)}{n + \alpha_u},
 \end{equation}
-where $c(m)$ is the stored weight of move $m$ and $p$ is the model distribution.
-The prior strength $\alpha_u = 4.5 - 2.5 \cdot \mathrm{clip}\big((R_u - 800)/1400, 0, 1\big)$ depends on the player's rating $R_u$, so stronger players rely more on their own repertoire.
-Otherwise the model distribution is used unchanged.
+where $c(m)$ is the stored weight of move $m$.
+The prior weight $\alpha_u = 4.5 - 2.5 \cdot \mathrm{clip}\big((R_u - 800)/1400, 0, 1\big)$ scales down as the player's rating $R_u$ goes up, since stronger players stick more reliably to their prepared lines.
+If a position is not in the book (or falls below the weight threshold), the model's distribution passes through untouched.
 
-On the Maia4All cohort every training position has weight $1$.
-On the full-game cohort, a game played $t$ days before the last training game has weight $0.25 + 0.75 \cdot 2^{-t/180}$, and weights are rescaled to mean $1$ over the player's training games.
-The book is built from training games only and is combined with each model, stock, embedding, and LoRA.
+On the Maia4All cohort, every training position has weight $1$.
+On the full-game cohort, games are recency-weighted: a game played $t$ days before the last training game receives weight $0.25 + 0.75 \cdot 2^{-t/180}$, normalized to mean $1$ across that player's training games.
+The book is always built strictly from training games and is evaluated on top of stock Maia-3, the embedding baseline, and LoRA.
 
 \subsection{Maia-2 control}
 \label{sec:method-maia2}
 
-To separate the adapter from the stronger Maia-3 backbone, we train the same kind of adapter on Maia-2~\citep{tang2024maia2}, the backbone of Maia4All.
-The Maia-2 adapter has rank $8$, scale $16$, and dropout $0.1$, and it is attached to the attention projections, the feed-forward layers, and the rating-query layer of Maia-2's transformer blocks, and to its move output layer, for $207{,}552$ parameters.
-The convolutional trunk is frozen.
-Both rating inputs are set to the player's Maia-2 rating category, which is the call Maia4All's evaluator makes.
-The history budgets, schedules, validation split, and fallback match the Maia-3 runs.
-We trained with $\beta = 0$ and $\beta = 0.2$.
-The two differ by at most $0.07$ top-1 points at every $M$, and we report $\beta = 0$.
+Since Maia-3 is already stronger out of the box than Maia-2, I also trained rank-8 LoRA directly on Maia-2~\citep{tang2024maia2}, the backbone underneath Maia4All.
+Here the adapter again uses rank $8$, scale $16$, and dropout $0.1$, attached to the attention projections, feed-forward layers, and rating-query layer inside Maia-2's transformer blocks as well as its move output layer, totaling $207{,}552$ parameters while keeping the convolutional trunk frozen.
+Both rating inputs receive the player's Maia-2 rating category, matching Maia4All's evaluator.
+History budgets, schedules, chronological validation, and stock fallback all carry over from the Maia-3 setup.
+I tested both $\beta = 0$ and $\beta = 0.2$; the two stay within $0.07$ top-1 points at every budget $M$, so I report $\beta = 0$.

@@ -2,31 +2,23 @@
 \section{Limitations}
 \label{sec:limitations}
 
-The experiments score one recorded move at a time.
-They report top-1 accuracy, top-3 accuracy, and perplexity on held-out positions.
-A higher move-matching score does not show that the adapted model has the player's rating, blunder rate, or endgame conversion in a full game.
-We did not run human-versus-twin games or engine matches.
+Everything measured in this paper is offline, single-move prediction: top-1 accuracy, top-3 accuracy, and perplexity on held-out positions.
+Matching a player's next move more often is a useful signal, but it does not prove that the adapted model reproduces their real playing strength, blunder profile, or endgame technique across an entire game.
+I have not run human-versus-twin blind tests or full engine-vs-engine matches yet.
 
-Both cohorts are Lichess blitz games.
-Bullet, rapid, classical, and over-the-board games have different clocks and opening preparation.
-Chess.com ratings use a different scale from Lichess ratings.
-The chronological split also treats a player's recent play as continuous with the training games.
-A player who changes openings or gains several hundred rating points inside the history window is harder to predict.
+Data coverage is also narrow.
+Both cohorts consist entirely of Lichess blitz games.
+Bullet, rapid, classical, and over-the-board chess all have different time pressure and opening depth, and Chess.com ratings sit on a different scale from Lichess.
+Using a chronological split also assumes the player's recent games look reasonably like their older ones; anyone who overhauled their opening repertoire or jumped several hundred rating points inside the window will be harder to fit.
 
-The Maia4All release stores one position per record and omits the preceding moves.
-On that cohort, Maia-3 receives eight copies of the current board.
-The full-game cohort keeps the true previous boards.
-The Maia4All protocol also sets the opponent rating input to the player's own rating.
+Two artifacts of the Maia4All protocol are worth keeping in mind.
+Because each Maia4All record contains only the current position without prior moves, Maia-3 sees eight repeated copies of the board on that benchmark (the $55$-player full-game cohort fixes this by supplying real move history).
+Maia4All's evaluator also sets the opponent rating input equal to the player's own rating rather than the actual opponent's rating.
 
-LoRA training needs a GPU for each player.
-On one L40S, a \texttt{23m} adapter takes $11.9$\,s at $M = 20{,}000$ and $41.5$\,s at $M = 100{,}000$.
-A \texttt{79m} adapter takes $27.4$\,s and $95.5$\,s at those budgets.
-The live EloTwin client does not train or serve these adapters.
+On the systems side, training a per-player LoRA adapter still requires a GPU pass per user: on an L40S, $11.9$\,s to $41.5$\,s for \texttt{23m} and $27.4$\,s to $95.5$\,s for \texttt{79m} between $M = 20{,}000$ and $100{,}000$.
+As noted earlier, the live EloTwin client does not train or load these adapters yet.
+Also, while the main Maia-3 experiments and the Maia-2 control cover all $110$ players, the KL-penalty sweep only uses $11$ players (one per rating bin).
 
-The KL sweep uses $11$ players, one from each rating bin.
-The Maia-2 control and the main Maia-3 results use all $110$ players.
-
-A model of a named player raises questions of consent, preparation against an unwilling opponent, and impersonation~\citep{mcilroyyoung2022mimetic}.
-The benchmark games are public Lichess games.
-The $55$-player results are reported as averages over players.
-A deployment should separate a user who fits an adapter to their own games from an adapter trained on another person without consent.
+Finally, modeling named people carries clear ethical risks around consent, preparing against unwilling opponents, and impersonation~\citep{mcilroyyoung2022mimetic}.
+All benchmark data here comes from public Lichess games, and the $55$-player results are reported strictly as cohort averages.
+Any live deployment of per-player adapters should distinguish between a user training a twin on their own games and someone fitting a model to another person without permission.

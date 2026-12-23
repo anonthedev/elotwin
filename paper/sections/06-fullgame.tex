@@ -1,13 +1,11 @@
 \section{Full-game results}
 \label{sec:fullgame}
 
-On the Maia4All cohort, the opening book added $0.04$ points on top of \texttt{79m} LoRA.
-That cohort removes plies $1$ through $10$, which are the positions where a player repeats an opening repertoire most often.
-This section scores the same systems on the $55$-player full-game cohort from Section~\ref{sec:protocol-fullgame}.
-Every game starts from the initial position, and Maia-3 receives the true eight-board history.
+On the Maia4All cohort, adding an opening book on top of \texttt{79m} LoRA barely moved the score ($+0.04$ points), simply because plies $1$ through $10$ were missing from the data.
+Those first ten plies are exactly where chess players repeat their preferred openings over and over.
+To see how LoRA and the opening book interact on real games from move one, I ran the same comparison on the $55$-player full-game cohort described in Section~\ref{sec:protocol-fullgame}, with every game starting from the initial board and Maia-3 receiving the real eight-board move history.
 
-Table~\ref{tab:fullgame-55} reports overall accuracy and perplexity.
-Table~\ref{tab:fullgame-phase} reports top-1 accuracy by phase.
+Tables~\ref{tab:fullgame-55} and~\ref{tab:fullgame-phase} give the overall metrics and the phase breakdown.
 
 \begin{table}[t]
   \centering
@@ -50,36 +48,23 @@ Table~\ref{tab:fullgame-phase} reports top-1 accuracy by phase.
   \end{tabular}
 \end{table}
 
-On Maia-3 \texttt{79m}, LoRA raises overall top-1 accuracy from $56.21\%$ to $60.82\%$ and lowers perplexity from $3.800$ to $3.267$.
-The top-1 gain is $4.61$ points, with a paired bootstrap $95\%$ interval of $[+3.86, +5.42]$.
-LoRA raises top-1 accuracy on all $55$ players and lowers perplexity on all $55$ players.
-The $128$-dimensional embedding reaches $56.81\%$ top-1.
-LoRA beats that embedding by $4.01$ points, with interval $[+3.35, +4.73]$ and $54/55$ wins.
-LoRA plus the opening book reaches $61.42\%$ top-1 and $3.227$ perplexity, $5.21$ points over stock \texttt{79m}.
+Overall, \texttt{79m} LoRA moves top-1 accuracy from $56.21\%$ to $60.82\%$ ($+4.61$ points, $95\%$ paired bootstrap CI $[+3.86, +5.42]$) and lowers perplexity from $3.800$ to $3.267$, improving every one of the $55$ players on both metrics.
+The $128$-dimensional embedding again trails far behind at $56.81\%$, putting LoRA ahead by $4.01$ points (CI $[+3.35, +4.73]$, $54/55$ wins).
+Combining LoRA with the opening book reaches $61.42\%$ top-1 and $3.227$ perplexity, $5.21$ points above stock \texttt{79m}.
 
-The opening book hits $72.3\%$ of ply $1$ to $10$ test positions, $8.9\%$ of ply $11$ to $20$, $0.2\%$ of ply $21$ to $30$, and $0\%$ of ply $31$ and later.
-On plies $1$ to $10$, stock \texttt{79m} scores $51.02\%$.
-LoRA alone raises that slice to $68.00\%$.
-The book on top of stock raises it to $69.14\%$.
-LoRA plus the book reaches $71.86\%$.
-Adding the book on top of LoRA raises ply $1$ to $10$ accuracy by $3.85$ points, with interval $[+2.47, +5.37]$ and $46/55$ wins.
-On plies $1$ to $20$, the book adds $2.06$ points on top of LoRA, with interval $[+1.34, +2.85]$ and $48/55$ wins.
-Overall, the book adds $0.60$ points on top of LoRA, with interval $[+0.39, +0.82]$ and $48/55$ wins.
+The phase table shows why both pieces matter.
+The opening book hits $72.3\%$ of test positions on plies $1$--$10$, drops to $8.9\%$ on plies $11$--$20$, barely fires on plies $21$--$30$ ($0.2\%$), and never triggers on ply $31$ and later ($0\%$).
+On plies $1$--$10$, stock \texttt{79m} scores $51.02\%$.
+LoRA alone jumps to $68.00\%$, and the book on top of stock reaches $69.14\%$, which makes sense because exact lookup is hard to beat when a player sees the exact same opening position dozens of times.
+Putting them together pushes plies $1$--$10$ to $71.86\%$, a $+3.85$ point gain over LoRA alone (CI $[+2.47, +5.37]$, $46/55$ wins).
+Across plies $1$--$20$ combined, the book adds $+2.06$ points on top of LoRA (CI $[+1.34, +2.85]$, $48/55$ wins), and across the full game it adds $+0.60$ points (CI $[+0.39, +0.82]$, $48/55$ wins).
 
-On ply $31$ and later, LoRA raises top-1 accuracy from $58.53\%$ to $60.05\%$.
-The gain is $1.52$ points, with interval $[+1.25, +1.81]$ and $52/55$ wins.
-The book changes no prediction on ply $31$ and later.
+Once players leave their book, the roles reverse.
+On ply $31$ and later, the book changes nothing, while LoRA raises top-1 accuracy from $58.53\%$ to $60.05\%$ ($+1.52$ points, CI $[+1.25, +1.81]$, $52/55$ wins).
 
-The same pattern holds on \texttt{23m}.
-LoRA raises overall top-1 accuracy from $55.83\%$ to $60.39\%$, a gain of $4.56$ points with interval $[+3.81, +5.35]$ and $55/55$ wins.
-LoRA plus the book reaches $61.03\%$.
-On plies $1$ to $10$, the book adds $4.03$ points on top of \texttt{23m} LoRA, with interval $[+2.68, +5.55]$.
+The \texttt{23m} checkpoint follows the same split: LoRA lifts overall accuracy from $55.83\%$ to $60.39\%$ ($+4.56$ points, CI $[+3.81, +5.35]$, $55/55$ wins), and adding the book brings it to $61.03\%$, including $+4.03$ points on plies $1$--$10$ over \texttt{23m} LoRA alone (CI $[+2.68, +5.55]$).
+Across skill bands, \texttt{79m} LoRA plus the book hits $59.93\%$ on Skilled players, $62.87\%$ on Advanced, and $64.52\%$ on Master.
+Across the $11$ individual rating bins, its gain over stock \texttt{79m} spans from $3.13$ points in the $2000+$ bin to $6.69$ points in the $1600$--$1699$ bin.
 
-The gains hold across skill bands.
-On \texttt{79m}, LoRA plus the book scores $59.93\%$ on Skilled players, $62.87\%$ on Advanced players, and $64.52\%$ on Master players.
-Across the $11$ bins, the gain of \texttt{79m} LoRA plus the book over stock \texttt{79m} ranges from $3.13$ points in the bin at $2000$ and above to $6.69$ points in the $1600$ to $1699$ bin.
-
-An earlier five-player pilot is in Appendix~\ref{app:pilot}.
-On that pilot, \texttt{79m} LoRA scored $59.56\%$ on plies $1$ to $20$, and LoRA plus the book scored $65.45\%$.
-The $55$-player cohort shows the same split.
-LoRA carries the gain after the opening, and the book adds the remaining opening accuracy on top of LoRA.
+These numbers line up with an earlier five-player pilot reported in Appendix~\ref{app:pilot}, where \texttt{79m} LoRA scored $59.56\%$ on plies $1$--$20$ and jumped to $65.45\%$ with the book.
+Both cohorts show the same split: an explicit opening book handles exact opening recall better than a low-rank weight update alone, and LoRA carries the personalization once the game leaves known theory.

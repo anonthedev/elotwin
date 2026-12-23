@@ -2,15 +2,14 @@
 \section{Ablations}
 \label{sec:ablations}
 
-Two questions remain after Section~\ref{sec:results}.
-The first is how much of the gain over Maia4All comes from the Maia-3 backbone, and how much comes from LoRA.
-The second is how sensitive LoRA is to the KL penalty $\beta$ and to validation checkpoint selection.
+Two practical questions follow from Section~\ref{sec:results}.
+First, Maia-3 is already stronger than Maia-2 before any personalization, so how much of the margin over Maia4All comes from the backbone and how much comes from LoRA itself?
+Second, how much do the KL penalty $\beta$ and validation early stopping actually matter?
 
 \subsection{Same-backbone control on Maia-2}
 
-We train rank-8 LoRA on Maia-2~\citep{tang2024maia2}, the backbone of Maia4All, for all $110$ unseen players and all five history budgets.
-Section~\ref{sec:method-maia2} gives the adapter and the training recipe.
-Tables~\ref{tab:maia2-top1} and~\ref{tab:maia2-ppl} compare this control with stock Maia-2 and the released Maia4All-Prototype.
+To answer the backbone question directly, I trained rank-8 LoRA on Maia-2~\citep{tang2024maia2}, the exact base model Maia4All uses, across all $110$ unseen players and all five history budgets using the setup in Section~\ref{sec:method-maia2}.
+Tables~\ref{tab:maia2-top1} and~\ref{tab:maia2-ppl} compare it side by side with stock Maia-2 and the released Maia4All-Prototype.
 
 \begin{table}[t]
   \centering
@@ -44,26 +43,21 @@ Tables~\ref{tab:maia2-top1} and~\ref{tab:maia2-ppl} compare this control with st
   \end{tabular}
 \end{table}
 
-At $M = 100{,}000$, Maia-2 LoRA with $\beta = 0$ reaches $55.32\%$ top-1 and $3.943$ perplexity.
-That is $3.16$ points over our stock Maia-2 score, with interval $[+2.89, +3.45]$ and $110/110$ wins in both top-1 and perplexity.
-It is $0.89$ top-1 points above the released Maia4All-Prototype and $0.115$ perplexity lower.
-The same comparison holds in every skill band.
-Maia-2 LoRA scores $54.13\%$ on Skilled players, $56.85\%$ on Advanced players, and $56.34\%$ on Master players.
-Maia4All-Prototype scores $53.28\%$, $55.93\%$, and $55.32\%$ on those bands.
-On ply $31$ and later, Maia-2 LoRA raises top-1 accuracy from $53.38\%$ to $54.95\%$ and lowers perplexity from $4.227$ to $3.979$.
+At $M = 100{,}000$, Maia-2 LoRA ($\beta = 0$) reaches $55.32\%$ top-1 accuracy and $3.943$ perplexity.
+That puts it $3.16$ points above my stock Maia-2 baseline (CI $[+2.89, +3.45]$, $110/110$ wins on both metrics) and $0.89$ top-1 points ahead of the released Maia4All-Prototype, with $0.115$ lower perplexity.
+The edge holds in every skill band: Maia-2 LoRA reaches $54.13\%$ on Skilled, $56.85\%$ on Advanced, and $56.34\%$ on Master, versus Maia4All-Prototype's $53.28\%$, $55.93\%$, and $55.32\%$.
+On ply $31$ and later, Maia-2 LoRA lifts top-1 accuracy from $53.38\%$ to $54.95\%$ and lowers perplexity from $4.227$ to $3.979$.
 
-At shorter histories, Maia4All-Prototype scores higher on Maia-2.
-At $M = 800$, $2{,}000$, and $8{,}000$, it leads Maia-2 LoRA by $1.19$, $1.27$, and $0.35$ top-1 points.
-At $M = 20{,}000$, Maia4All-Prototype scores $54.19\%$ and Maia-2 LoRA scores $54.06\%$.
-LoRA on Maia-2 needs a long history to pass Maia4All.
-Maia-3 with LoRA passes Maia4All-Prototype at $M = 800$, as reported in Section~\ref{sec:results}.
+With shorter histories, the picture flips.
+At $M = 800$, $2{,}000$, and $8{,}000$, Maia4All-Prototype beats Maia-2 LoRA by $1.19$, $1.27$, and $0.35$ top-1 points, and at $M = 20{,}000$ the two nearly tie ($54.19\%$ vs.\ $54.06\%$ top-1, with LoRA slightly ahead on perplexity at $4.088$ vs.\ $4.093$).
+So when both methods share Maia-2, Maia4All's prototype prior is genuinely better in the low-data regime, and LoRA only overtakes it once there is enough history to fill out its extra capacity.
+On Maia-3, the stronger base model shifts the whole curve up enough that Maia-3 LoRA already passes Maia4All-Prototype at $M = 800$ (Section~\ref{sec:results}).
 
 \subsection{KL regularization and early stopping}
 
-We sweep $\beta \in \{0, 0.05, 0.2, 0.5, 1.0\}$ on $11$ players from the Maia4All cohort, one from each rating bin.
-The backbone is Maia-3 \texttt{23m}, and the budgets are $M \in \{800, 2{,}000, 20{,}000, 100{,}000\}$.
-Stock \texttt{23m} scores $53.51\%$ top-1 and $4.265$ perplexity on this subset.
-Tables~\ref{tab:kl-top1} and~\ref{tab:kl-ppl} report the validation-selected checkpoint.
+To test sensitivity to the KL term, I swept $\beta \in \{0, 0.05, 0.2, 0.5, 1.0\}$ on an $11$-player subset of the Maia4All cohort (one player from each rating bin) using Maia-3 \texttt{23m} across $M \in \{800, 2{,}000,$ $20{,}000, 100{,}000\}$.
+On this subset, stock \texttt{23m} scores $53.51\%$ top-1 and $4.265$ perplexity.
+Tables~\ref{tab:kl-top1} and~\ref{tab:kl-ppl} show the validation-selected scores.
 
 \begin{table}[t]
   \centering
@@ -99,16 +93,11 @@ Tables~\ref{tab:kl-top1} and~\ref{tab:kl-ppl} report the validation-selected che
   \end{tabular}
 \end{table}
 
-Top-1 accuracy with $\beta = 0$ and $\beta = 0.2$ differs by at most $0.14$ points across the four budgets.
-Perplexity differs by at most $0.025$.
-At $M = 100{,}000$, mean validation KL against the stock model is $0.129$ nats at $\beta = 0.2$ and $0.205$ nats at $\beta = 0$.
-Larger penalties hurt at $M = 100{,}000$.
-Relative to $\beta = 0$, $\beta = 0.5$ loses $0.47$ top-1 points and $\beta = 1.0$ loses $0.94$ top-1 points.
-On Maia-2, $\beta = 0$ and $\beta = 0.2$ differ by at most $0.07$ top-1 points at every $M$.
+Between $\beta = 0$ and $\beta = 0.2$, the numbers barely move: top-1 accuracy differs by at most $0.14$ points and perplexity by at most $0.025$ across all four budgets (and on Maia-2, $\beta = 0$ and $\beta = 0.2$ stay within $0.07$ top-1 points at every $M$).
+At $M = 100{,}000$, $\beta = 0.2$ does keep the adapted policy closer to stock Maia-3 (mean validation KL of $0.129$ nats versus $0.205$ nats at $\beta = 0$) without giving up much accuracy.
+Pushing $\beta$ higher starts to drag down the large-history fit: at $M = 100{,}000$, $\beta = 0.5$ drops $0.47$ top-1 points relative to $\beta = 0$, and $\beta = 1.0$ drops $0.94$ points.
 
-The validation-selected checkpoint and the final epoch stay close under this schedule.
-Across the $20$ pairs of $\beta$ and $M$, they differ by at most $0.09$ top-1 points and $0.010$ perplexity.
-The stock fallback triggers only at $M = 800$.
-On the $11$-player subset it triggers for $1$ player at $\beta = 0$ and $\beta = 0.05$, and for no player at $\beta \ge 0.2$.
-On the Maia-2 control it triggers for $3$ of $110$ players at $\beta = 0$ and $4$ of $110$ players at $\beta = 0.2$.
-It never triggers at $M \ge 2{,}000$.
+Under this training schedule, validation early stopping and taking the final epoch give nearly identical results, staying within $0.09$ top-1 points and $0.010$ perplexity across all $20$ $(\beta, M)$ pairs.
+The stock-model fallback only ever fires at $M = 800$.
+On the $11$-player subset, it triggers for $1$ player at $\beta = 0$ and $\beta = 0.05$, and for nobody once $\beta \ge 0.2$.
+On the full $110$-player Maia-2 control, it triggers for $3$ players at $\beta = 0$ and $4$ players at $\beta = 0.2$, and never once at $M \ge 2{,}000$.

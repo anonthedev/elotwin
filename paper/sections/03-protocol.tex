@@ -3,80 +3,52 @@
 
 \subsection{Task and metrics}
 
-For a player $u$, each example is a position $s$ in which $u$ is to move, together with the move $a$ that $u$ played.
-A model outputs a distribution $p(\cdot \mid s)$ over the legal moves in $s$.
-Personalization uses the player's training positions $\mathcal{D}_u^{\mathrm{train}}$.
-Scoring uses held-out positions $\mathcal{D}_u^{\mathrm{test}}$.
+For a given player $u$, each sample consists of a board position $s$ where $u$ is to move and the move $a$ that $u$ actually played.
+The model outputs a probability distribution $p(\cdot \mid s)$ over the legal moves in $s$.
+Personalization uses only that player's training split $\mathcal{D}_u^{\mathrm{train}}$, and everything is scored on held-out positions $\mathcal{D}_u^{\mathrm{test}}$.
 
-We report three metrics per player: top-1 accuracy, top-3 accuracy, and perplexity $\exp\!\big(-\frac{1}{N}\sum_i \log p(a_i \mid s_i)\big)$.
-Each metric is computed per player and then averaged over players with equal weight.
-This macro average follows Maia4All, including the averaging of per-player perplexities.
-For differences between two systems we report a paired bootstrap $95\%$ interval over players with $10{,}000$ resamples.
-We also report the number of players on which one system beats the other.
+I track three metrics for each player: top-1 accuracy, top-3 accuracy, and perplexity $\exp\!\big(-\frac{1}{N}\sum_i \log p(a_i \mid s_i)\big)$.
+Every metric is computed per player first and then averaged equally across players.
+This macro-average matches Maia4All's evaluation, including averaging per-player perplexities rather than pooling positions first.
+When comparing two systems, I compute a $95\%$ confidence interval via paired bootstrap over players with $10{,}000$ resamples, and I also report how many individual players each system wins on.
 
 \subsection{Maia4All unseen cohort}
 \label{sec:protocol-maia4all}
 
 The main benchmark is the unseen cohort released with Maia4All~\citep{tang2025maia4all}.
-It contains $110$ Lichess blitz players with ratings from $735$ to $2413$.
-The players fall into $11$ rating bins of $10$ players each.
-The bins run from below $1100$ through $2000$ and above.
-Maia4All also groups them into three skill bands.
-Skilled is below $1600$ and has $60$ players.
-Advanced is $1600$ to $1999$ and has $40$ players.
-Master is $2000$ and above and has $10$ players.
-Each player has $2{,}048$ test positions, for $225{,}280$ in total.
-Each player has up to $100{,}000$ training positions in chronological order, for $10{,}800{,}591$ in total.
+It covers $110$ Lichess blitz players with ratings ranging from $735$ to $2413$, split into $11$ rating bins of $10$ players each (from under $1100$ up to $2000$ and above).
+Maia4All also groups these bins into three broader skill bands: Skilled ($<1600$, $60$ players), Advanced ($1600$--$1999$, $40$ players), and Master ($\ge 2000$, $10$ players).
+Every player has $2{,}048$ test positions ($225{,}280$ total) and up to $100{,}000$ chronological training positions ($10{,}800{,}591$ total).
 
-A history budget $M$ limits personalization to the first $\min(M, N_u)$ training positions, where $N_u$ is the number of training positions of player $u$.
-We use the published budgets $M \in \{800, 2{,}000, 8{,}000,$ $20{,}000, 100{,}000\}$.
-In this cohort, ply resets put $800$ positions at about $34$ games per player on average, and $100{,}000$ positions correspond to about $3{,}900$ games.
+To measure how personalization scales with data, a history budget $M$ caps training to the first $\min(M, N_u)$ training positions of player $u$, where $N_u$ is their total available count.
+I evaluate at the same five budgets published in Maia4All: $M \in \{800, 2{,}000, 8{,}000, 20{,}000, 100{,}000\}$.
+Although the dataset does not include game IDs, counting ply resets puts $800$ positions at about $34$ games per player on average, and $100{,}000$ positions at roughly $3{,}900$ games.
 
-The release removes the first ten plies of every game, so every test position has ply $11$ or later.
-An opening book can act only on plies $11$ to $30$ in this cohort.
-Each record is a single position without the preceding moves.
-Maia-3 expects the current board and the seven boards before it, so we fill all eight history slots with the current board.
+Two quirks of the Maia4All release matter for how models run on it.
+First, the dataset strips the first ten plies from every game, so every position sits at ply $11$ or later and an opening book can only trigger on plies $11$--$30$.
+Second, each record is a standalone position with no preceding moves attached.
+Because Maia-3 expects the current board plus the seven boards before it, I fill all eight history slots with copies of the current board.
 
-Rating conditioning follows Maia4All's evaluator.
-Both the player rating and the opponent rating inputs are set to the player's rating from the release.
-For Maia-3 we clamp that rating to $[600, 2600]$.
-The opponent's actual rating is unused.
-
-We compare against the numbers that the Maia4All repository reports for its released checkpoints on this protocol.
-We also compare against the numbers in the Maia4All paper.
-As a check on our evaluation code, stock Maia-2 under our pipeline scores $52.16\%$ top-1 and $4.405$ perplexity.
-The Maia4All repository reports $52.20\%$ and $4.404$.
+Rating inputs follow Maia4All's own evaluator: both the player rating and opponent rating fields are set to the player's rating from the release, clamped to $[600, 2600]$ for Maia-3, leaving the opponent's actual rating unused.
+For baselines, I compare against the numbers published in the Maia4All paper and its code repository for the released checkpoints.
+As a sanity check on my evaluation pipeline, stock Maia-2 scores $52.16\%$ top-1 and $4.405$ perplexity under my code, matching the $52.20\%$ and $4.404$ reported in the Maia4All repository.
 
 \subsection{Full-game cohort}
 \label{sec:protocol-fullgame}
 
-The Maia4All cohort omits plies $1$ to $10$, so it cannot measure opening play.
-We collect a second cohort with complete games.
-It contains $55$ Lichess blitz players, five in each of the same $11$ rating bins.
+Because the Maia4All cohort drops plies $1$ through $10$, it cannot tell us much about opening play.
+To test complete games, I collected a second cohort of $55$ Lichess blitz players, five per bin across the exact same $11$ rating bins.
 
-Candidates come from recent Lichess blitz arenas, the Lichess blitz leaderboard, and the opponents of already selected players.
-We exclude bot accounts, closed accounts, accounts with a provisional blitz rating, accounts with fewer than $1{,}000$ blitz games, and the author's account.
-We also exclude the five accounts used in an earlier pilot (Appendix~\ref{app:pilot}).
-For each player we download rated standard blitz games through the public Lichess API.
-We keep games with at least ten plies, and we keep the most recent $1{,}000$ games.
-A player enters the cohort only with at least $800$ such games.
-Every player in our cohort reached the $1{,}000$-game cap.
-The cohort was collected on 19 December 2026.
-Train-split ratings span $990$ to $2600$.
+Candidate accounts were pulled from recent Lichess blitz arenas, the blitz leaderboard, and opponents of players already in the pool.
+I filtered out bots, closed accounts, provisional blitz ratings, accounts with fewer than $1{,}000$ blitz games, my own account, and the five accounts used in an earlier pilot (Appendix~\ref{app:pilot}).
+For each remaining player, I downloaded rated standard blitz games through the public Lichess API on 19 December 2026, keeping only games of at least ten plies and capping each player at their $1{,}000$ most recent games.
+A player had to have at least $800$ qualifying games to enter the cohort; in practice, all $55$ players hit the $1{,}000$-game cap.
+Across the cohort, training-split ratings run from $990$ to $2600$.
 
-The split is chronological.
-The earliest $80\%$ of each player's games form the training set.
-The latest $20\%$ form the test set.
-The cohort contains $44{,}000$ training games and $11{,}000$ test games, with $378{,}013$ test positions.
-Within the training set, the latest $10\%$ of games, and at least $12$ games, serve as validation for checkpoint selection.
+Each player's games are split chronologically: the earliest $80\%$ go to training and the latest $20\%$ to testing, yielding $44{,}000$ training games, $11{,}000$ test games, and $378{,}013$ test positions.
+Within the training split, the latest $10\%$ of games (and at least $12$ games) are held out as a validation set for checkpoint selection.
 
-The player's rating input is computed from training games only.
-It is the recency-weighted median of the player's ratings in those games.
-The half-life is $180$ days, measured back from the last training game.
-The rating is clamped to $[600, 2600]$.
-The bin of each player is assigned from this rating, so no test game influences bin membership.
-The opponent rating input is set to the same value, as in the Maia4All protocol.
-
-Every position in this cohort comes with its true move history.
-The Maia-3 history slots hold the actual previous boards.
-We report results on seven phase buckets: plies $1$ to $10$, plies $11$ to $20$, plies $21$ to $30$, ply $31$ and later, the opening on plies $1$ to $20$, the middlegame and endgame on ply $21$ and later, and all plies.
+To prevent test leakage, each player's rating input is computed strictly from their training games using a recency-weighted median with a $180$-day half-life measured back from the final training game, clamped to $[600, 2600]$.
+Rating bin assignments also come from this training-only value, and as in Maia4All, the opponent rating input is set equal to the player's rating.
+Unlike the Maia4All release, every position here keeps its real move history, so Maia-3's eight history slots receive the actual preceding boards.
+I break down results across seven phase slices: plies $1$--$10$, $11$--$20$, $21$--$30$, ply $31$ and later, the broader opening ($1$--$20$), middlegame and endgame ($\ge 21$), and all plies combined.

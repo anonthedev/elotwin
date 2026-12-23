@@ -2,29 +2,20 @@
 \section{The EloTwin system}
 \label{sec:system}
 
-EloTwin is the web application that motivated this study.
-A user enters a public Lichess username, a Chess.com username, or both.
-The server fetches up to $2{,}500$ recent games for that player.
-The client builds a profile from those games and plays against the user in the browser.
+This whole study grew out of building EloTwin, a web app where you enter any public Lichess or Chess.com username (or both) and play a game against a twin modeled on that player.
+The server pulls up to $2{,}500$ recent games, and the browser builds a player profile and runs inference locally.
 
-The live client runs Maia-3 in the browser with ONNX Runtime.
-It uses the \texttt{23m} checkpoint when WebGPU is available and the \texttt{5m} checkpoint otherwise.
-Move selection blends the Maia-3 distribution with the opening book from Section~\ref{sec:method}.
-The book covers plies $1$ to $30$ and uses the same recency weights and rating-dependent prior.
-A style adjustment changes each move probability by at most $8\%$.
-A clock profile sets the twin's think time from the player's own move times.
-An optional Stockfish filter removes moves whose win-probability loss exceeds a threshold calibrated to the player's measured blunder rate.
+In the live client, Maia-3 runs inside the browser through ONNX Runtime, loading the \texttt{23m} checkpoint when WebGPU is available and falling back to \texttt{5m} otherwise.
+During play, move probabilities from Maia-3 are blended with the opening book from Section~\ref{sec:method} over plies $1$--$30$, using the same recency decay and rating-dependent prior.
+On top of that, a lightweight style adjustment nudges each move probability by at most $8\%$, a clock model samples think times from the player's own move-time history, and an optional Stockfish filter prunes moves whose win-probability drop exceeds a threshold tied to the player's measured blunder rate.
 
-The browser heuristics do not close the middlegame gap.
-On the five-player pilot in Appendix~\ref{app:pilot}, stock Maia-3 \texttt{5m} scores $56.5\%$ top-1 overall.
-The opening book and style adjustment raise that to $58.7\%$, and the Stockfish filter leaves the overall score at $58.7\%$.
-On ply $21$ and later, both browser systems score $57.1\%$, against $57.0\%$ for stock Maia-3.
-The $55$-player results in Section~\ref{sec:fullgame} show the same split with LoRA.
-LoRA raises accuracy after the opening, and the book adds the remaining opening accuracy.
+The catch with those browser-side heuristics is that they stop helping as soon as the opening ends.
+On the five-player pilot in Appendix~\ref{app:pilot}, stock Maia-3 \texttt{5m} gets $56.5\%$ top-1 overall; adding the opening book and style adjustment lifts that to $58.7\%$, and the Stockfish filter leaves the score unchanged at $58.7\%$.
+Look at ply $21$ and later, though, and both browser variants sit at $57.1\%$ compared to $57.0\%$ for stock Maia-3.
+That gap is what pushed me to test LoRA.
+As Section~\ref{sec:fullgame} showed on the $55$-player cohort, LoRA is what actually improves accuracy in the middlegame and endgame while the opening book handles exact opening recall.
 
-The LoRA adapters in this paper are not deployed in the live client.
-They are small enough to store per player.
-The \texttt{23m} adapter is $430$\,KB in fp16, and the \texttt{79m} adapter is $854$\,KB.
-On one L40S GPU, a \texttt{23m} adapter trains in $11.9$\,s at $M = 20{,}000$ and in $41.5$\,s at $M = 100{,}000$.
-On the Maia4All cohort, \texttt{23m} with LoRA scores $57.61\%$ top-1 and beats stock \texttt{79m} by $3.53$ points.
-A deployment can keep one frozen \texttt{23m} backbone, store one adapter per player, and keep the opening book in the client.
+The LoRA adapters evaluated here are not yet wired into the live client, though their footprint makes them realistic to serve.
+In fp16, a \texttt{23m} adapter is $430$\,KB and a \texttt{79m} adapter is $854$\,KB.
+Training a \texttt{23m} adapter on one L40S takes $11.9$\,s at $M = 20{,}000$ and $41.5$\,s at $M = 100{,}000$, and on the Maia4All benchmark adapted \texttt{23m} reaches $57.61\%$ top-1, $3.53$ points ahead of stock \texttt{79m}.
+That gives a simple way to deploy this: keep a single frozen \texttt{23m} backbone, store a few hundred kilobytes of LoRA weights per player, and leave the opening book in the browser.
